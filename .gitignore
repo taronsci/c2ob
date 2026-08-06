@@ -22,3 +22,13 @@ bin/
 # vweb and database
 *.db
 *.js
+
+# Zed
+.zed/
+.clangd
+
+# project stuff
+build/
+voc_output/
+hello.mod
+notes.txt
