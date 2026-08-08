@@ -62,27 +62,30 @@ fn node(mut reader io.BufferedReader) ! {
 
 		if cmpt_started {
 			count := node.attributes['children'].int()
-
-			if !compound_stmt_stack.is_empty() {
-				mut top := compound_stmt_stack.pop()!
-				top -= 1
-				compound_stmt_stack.push(top)
-			}
-
-			compound_stmt_stack.push(count)
-
-			for !compound_stmt_stack.is_empty() && compound_stmt_stack.peek()! == 0 {
-				compound_stmt_stack.pop()!
-			}
-
-			if compound_stmt_stack.is_empty() {
-				generator.compound_stmt_end()
-				cmpt_started = false
-			}
+			cmpt_started = compound_stmt_started(count, mut compound_stmt_stack)!
 		}
 	}
 }
 
+fn compound_stmt_started(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !bool {
+	if !compound_stmt_stack.is_empty() {
+		mut top := compound_stmt_stack.pop()!
+		top -= 1
+		compound_stmt_stack.push(top)
+	}
+
+	compound_stmt_stack.push(child_count)
+
+	for !compound_stmt_stack.is_empty() && compound_stmt_stack.peek()! == 0 {
+		compound_stmt_stack.pop()!
+	}
+
+	if compound_stmt_stack.is_empty() {
+		generator.compound_stmt_end()
+		return false
+	}
+	return true
+}
 
 fn handle_node(node_num int, node generator.Node, mut reader io.BufferedReader) ! {
 	match node_num {
