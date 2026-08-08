@@ -2,6 +2,21 @@ module main
 
 import os
 import io
+import generator
+import datatypes
+
+const mp := {
+	'FunctionDecl': 0
+	'CompoundStmt': 1
+	'DeclStmt': 2
+	'VarDecl': 3
+	'IntegerLiteral': 4
+	'BinaryOperator': 5
+	'UnexposedExpr': 6
+	'DeclRefExpr': 7
+	'ReturnStmt': 8
+}
+
 
 fn main() {
 	// if os.args.len < 2 {
@@ -20,51 +35,97 @@ fn main() {
 	}
 
 	mut reader := io.new_buffered_reader(reader: file)
-	// for {
-		line := reader.read_line() or {
-			println('end of file')
-			// break
-			return
-		}
-		node(line)
-	// }
-
+	node(mut reader) or {
+		println('end of file')
+		return
+	}
 }
 
-// node = node_type, {attribute}, child_count;
-fn node(line string) {
-	println('translating line: ${line}')
-	words := line.split(" ")
+// node = node_type, {attribute}, child_count, {node};
+fn node(mut reader io.BufferedReader) ! {
+	mut compound_stmt_stack := datatypes.Stack[int]{}
+	mut cmpt_started := false
 
-	node_type(words[0])
+	for !reader.end_of_stream() {
+		mut line := reader.read_line()!
 
-	for i := 1; i < words.len - 2; i++ {
-		attribute(words[i])
+		node, node_num := get_node_info(line)
+
+		handle_node(node_num, node, mut reader)!
+	  if node_num == 1 {
+			if cmpt_started == false {
+				cmpt_started = true
+			} else {
+				println('nested braces not supported??')
+			}
+		}
+
+		if cmpt_started {
+			count := node.attributes['children'].int()
+
+			if !compound_stmt_stack.is_empty() {
+				mut top := compound_stmt_stack.pop()!
+				top -= 1
+				compound_stmt_stack.push(top)
+			}
+
+			compound_stmt_stack.push(count)
+
+			for !compound_stmt_stack.is_empty() && compound_stmt_stack.peek()! == 0 {
+				compound_stmt_stack.pop()!
+			}
+
+			if compound_stmt_stack.is_empty() {
+				generator.compound_stmt_end()
+				cmpt_started = false
+			}
+		}
 	}
+}
 
-	child_count(words[words.len - 1])
+
+fn handle_node(node_num int, node generator.Node, mut reader io.BufferedReader) ! {
+	match node_num {
+		0 {
+			generator.function_decl(node)
+		}
+		1 {
+			generator.compound_stmt_start()
+		}
+		2 {
+			// line := reader.read_line()!
+			// println('line is ${line}')
+		}
+		else {
+
+		}
+	}
 }
 
 // attribute = identifier "=" value ;
-fn attribute(attribute string) {
-
-}
-
-// value = identifier
-//       | integer
-//       | string
-//       | list ;
-
-// list = "[" {value} "]" ;
-
-// integer = digit, {digit} ;
-
-// node_type = identifier ;
-fn node_type(type string) {
-
+fn attribute(attribute string, mut node generator.Node) {
+	pair := attribute.split("=")
+	node.attributes[pair[0]] = pair[1]
 }
 
 // child_count = "children=" integer ;
-fn child_count(count string) {
+fn child_count(count string) int {
+	pair := count.split("=")
+	println('end of line reached. child count is ${pair[1]}')
+	return pair[1].int()
+}
 
+fn get_node_info(line string) (generator.Node, int) {
+	lin := line.trim(' ') // remove later
+	println('translating line: ${lin}')
+
+	words := lin.split(" ")
+	node_num := mp[words[0]]
+
+	mut node := generator.Node{}
+	for i := 1; i < words.len; i++ { //was -2
+		attribute(words[i], mut node)
+	}
+
+	return node, node_num
 }
