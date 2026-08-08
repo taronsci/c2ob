@@ -79,7 +79,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
     struct VisitorData *data = client_data;
 
     int depth = data->depth;
-    indent(depth);
+    indent(depth); // remove later
 
     enum CXCursorKind cursorKind = clang_getCursorKind(cursor);
 
