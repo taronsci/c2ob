@@ -1,19 +1,19 @@
 module generator
 
+import nodes
 
-pub struct Node {
-pub mut:
-	attributes map[string]string
-}
-
-pub fn function_decl(node Node) {
+pub fn function_decl(node nodes.Node) {
 	println('function_decl: ${node}')
 }
 
+pub fn var_decl(node nodes.VarDecl) {
+	println('VAR DECL: ${node}')
+}
+
 pub fn compound_stmt_start() {
-	println('compound_stmt begin') // BEGIN
+	println('BEGIN') // BEGIN
 }
 
 pub fn compound_stmt_end() {
-	println('compound_stmt end') // END
+	println('END') // END
 }
