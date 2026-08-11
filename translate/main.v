@@ -6,26 +6,28 @@ import generator
 import datatypes
 import nodes
 
+
 const mp := {
-	'FunctionDecl': 0
-	'CompoundStmt': 1
-	'DeclStmt': 2
-	'VarDecl': 3
-	'IntegerLiteral': 4
-	'BinaryOperator': 5
-	'UnexposedExpr': 6
-	'DeclRefExpr': 7
-	'ReturnStmt': 8
-	'StructDecl': 9
+	'FunctionDecl': nodes.NodeName.function_decl
+	'CompoundStmt': nodes.NodeName.compound_stmt
+	'DeclStmt': nodes.NodeName.decl_stmt
+	'VarDecl': nodes.NodeName.var_decl
+	'IntegerLiteral': nodes.NodeName.integer_literal
+	'BinaryOperator': nodes.NodeName.binary_operator
+	'UnexposedExpr': nodes.NodeName.unexposed_expr
+	'DeclRefExpr': nodes.NodeName.decl_ref_expr
+	'ReturnStmt': nodes.NodeName.return_stmt
+	'StructDecl': nodes.NodeName.struct_decl
 
-	'FloatingLiteral': 10
-	'CharacterLiteral': 11
-	'CXXBoolLiteralExpr': 12
-	'StringLiteral': 13
+	'FloatingLiteral': nodes.NodeName.floating_literal
+	'CharacterLiteral': nodes.NodeName.character_literal
+	'CXXBoolLiteralExpr': nodes.NodeName.cxx_bool_literal_expr
+	'StringLiteral': nodes.NodeName.string_literal
 
-	'UnaryOperator': 14
-	'ParenExpr': 15
-	'ImplicitCastExpr' : 16
+	'UnaryOperator': nodes.NodeName.unary_operator
+	'ParenExpr': nodes.NodeName.paren_expr
+	'ImplicitCastExpr': nodes.NodeName.implicit_cast_expr
+	'ForStmt': nodes.NodeName.for_stmt
 
 	// 2 + children under VarDecl
 	// CallExpr
@@ -43,7 +45,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/decl.txt'
+	file_name := '../examples/c_ast/control_flow.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -70,7 +72,7 @@ fn node(mut reader io.BufferedReader) ! {
 		node, node_num := get_node_info(line)
 
 		handle_node(node_num, node, mut reader)!
-	  if node_num == 1 {
+	  if node_num == nodes.NodeName.compound_stmt {
 			if cmpt_started == false {
 				cmpt_started = true
 			} else {
@@ -108,18 +110,21 @@ fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !b
 	return !compound_stmt_stack.is_empty()
 }
 
-fn handle_node(node_num int, node nodes.Node, mut reader io.BufferedReader) ! {
+fn handle_node(node_num nodes.NodeName, node nodes.Node, mut reader io.BufferedReader) ! {
 	match node_num {
-		0 {
+		.function_decl {
 			generator.function_decl(node)
 		}
-		1 {
+		.compound_stmt {
 			generator.compound_stmt_start()
 		}
-		2 {
+		.decl_stmt {
 			handle_decl_stmt(node, mut reader)!
 		}
-		8 {
+		.for_stmt {
+			handle_for_stmt(node, mut reader)!
+		}
+		.return_stmt {
 			println('return stmt not supported yet')
 		}
 		else {
@@ -128,7 +133,95 @@ fn handle_node(node_num int, node nodes.Node, mut reader io.BufferedReader) ! {
 	}
 }
 
-fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
+fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
+	mut count := node.attributes['children'].int()
+	println('encountered for stmt with children ${count}')
+
+	if count != 4 {
+		println('this type of for stmt is not supported')
+	}
+
+	mut for_stmt_stack := datatypes.Stack[int]{}
+	mut for_started := nested_stmt(count, mut for_stmt_stack)!
+
+	// init part of for stmt
+	mut line := reader.read_line()!
+	mut next_node, mut num := get_node_info(line)
+	if num != nodes.NodeName.decl_stmt {
+		println('error in for stmt init: only decl_stmt is supported')
+	}
+
+	vars := handle_decl_stmt(next_node, mut reader)!
+	for_started = nested_stmt(0, mut for_stmt_stack)!
+
+	assert for_stmt_stack.peek()! == 3
+
+	// condition part of for stmt
+	line = reader.read_line()!
+	next_node, num = get_node_info(line)
+	if num != nodes.NodeName.binary_operator {
+		println('error in for stmt cond: only binary_operator is supported')
+	}
+
+	for_ops := ['<','>','>=','<=']
+	if next_node.attributes['name'] !in for_ops {
+		println('not a good Oberon for loop')
+	}
+
+	// handle for binary op
+	line = reader.read_line()!
+	line = reader.read_line()!
+	line = reader.read_line()!
+
+	for_started = nested_stmt(0, mut for_stmt_stack)!
+	assert for_stmt_stack.peek()! == 2
+
+	// update part
+	line = reader.read_line()!
+	next_node, num = get_node_info(line)
+
+	if num != nodes.NodeName.unary_operator {
+		println('error in for stmt update: only unary_operator is supported')
+	}
+
+	unary_op := get_unary(node, mut reader)!
+
+	for_started = nested_stmt(0, mut for_stmt_stack)!
+	assert for_stmt_stack.peek()! == 1
+
+	//body of for stmt
+	line = reader.read_line()!
+	next_node, num = get_node_info(line)
+	if num == nodes.NodeName.compound_stmt {
+		println('for has {}')
+	} else {
+		println('for has 1 line')
+	}
+
+	for_started = nested_stmt(0, mut for_stmt_stack)!
+	assert for_stmt_stack.peek()! == 0
+	assert for_started == false
+	println('end of for stmt')
+}
+
+fn get_unary(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
+	oper := node.attributes['op'] // this should be ++ or -- in case of for stmt
+
+	line := reader.read_line()!
+	next_node, num := get_node_info(line)
+	if num != nodes.NodeName.decl_ref_expr {
+		println('error is get_unary')
+	}
+
+	op := nodes.UnaryOp {
+		variable: next_node.attributes['name']
+		operation: node.attributes['op'] // this should be ++ or -- in case of for stmt
+	}// i could check here whether the operation is being done on an appropriate type.
+
+	return op
+}
+
+fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ![]nodes.VarDecl {
 	println('start of decl_stmt')
 	mut count := node.attributes['children'].int()
 	// println('decl_stmt node: ${node} has ${count} children')
@@ -136,6 +229,7 @@ fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 	mut decl_stmt_stack := datatypes.Stack[int]{}
 	mut started := nested_stmt(count, mut decl_stmt_stack)!
 
+	mut vars := []nodes.VarDecl{}
 	for !decl_stmt_stack.is_empty() {
 		line := reader.read_line()! // these should be direct children of DeclStmt
 		next_node, num := get_node_info(line)
@@ -144,11 +238,12 @@ fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 		_ = nested_stmt(count, mut decl_stmt_stack)!
 
 		match num {
-			3 {
+			.var_decl {
 				var := var_decl(next_node, mut decl_stmt_stack, mut reader)!
 				generator.var_decl(var)
+				vars << var
 			}
-			9 {
+			.struct_decl {
 				println('struct decl not supported')
 			}
 			else {
@@ -157,6 +252,7 @@ fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 		}
 	}
 	println('end of decl_stmt')
+	return vars
 }
 
 fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reader io.BufferedReader) !nodes.VarDecl {
@@ -188,7 +284,7 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 				var.literal_type = num
 			} else if count == 1 {
 				match num {
-					14 { // int a = -6
+					.unary_operator { // int a = -6
 						line = reader.read_line()! // child of unary op
 						next_node, num = get_node_info(line)
 						count = next_node.attributes['children'].int()
@@ -200,7 +296,7 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 						var.value = '-${next_node.attributes['value']}'
 						var.literal_type = num
 					}
-					15 { // paren expr
+					.paren_expr { // paren expr
 						println('not supported 15')
 						// this can have a binary op child
 					}
@@ -210,7 +306,7 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 				}
 			} else if count == 2 {
 				match num {
-					5 { // like int a = b + 5;
+					.binary_operator { // like int a = b + 5;
 						println('processing expression (Binary operator)')
 						expression(next_node, mut reader)
 						//i dont have to count nested expressions here, I can somehow skip it
@@ -274,7 +370,7 @@ fn child_count(count string) int {
 	return pair[1].int()
 }
 
-fn get_node_info(line string) (nodes.Node, int) {
+fn get_node_info(line string) (nodes.Node, nodes.NodeName) {
 	lin := line.trim(' ') // remove later
 	println('translating line: ${lin}')
 
