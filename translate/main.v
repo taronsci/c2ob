@@ -184,28 +184,62 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 		println('error in for stmt update: only unary_operator is supported')
 	}
 
-	unary_op := get_unary(node, mut reader)!
+	unary_op := get_unary(next_node, mut reader)!
 
 	for_started = nested_stmt(0, mut for_stmt_stack)!
 	assert for_stmt_stack.peek()! == 1
 
+	println('avrs is ${vars}.')
+	if vars.len > 1 {
+		println('for has multiple inits')
+	}
+
+	if vars.len != 0 && vars[0].name != unary_op.variable {
+		println('maybe not a good oberon for')
+	}
+	if vars.len == 0 {
+		println('no init vars given to for generator')
+	} else {
+	 generator.for_stmt(vars, unary_op)
+	}
+
 	//body of for stmt
 	line = reader.read_line()!
 	next_node, num = get_node_info(line)
+	count = next_node.attributes['children'].int()
+
 	if num == nodes.NodeName.compound_stmt {
-		println('for has {}')
+		println('for has {}: chld count ${count}')
 	} else {
 		println('for has 1 line')
 	}
 
-	for_started = nested_stmt(0, mut for_stmt_stack)!
-	assert for_stmt_stack.peek()! == 0
-	assert for_started == false
-	println('end of for stmt')
+	mut for_stack := datatypes.Stack[int]{}
+	mut cmpt_started := nested_stmt(count, mut for_stack)!
+
+	for !for_stack.is_empty() {
+		line = reader.read_line()!
+		next_node, num = get_node_info(line)
+
+		handle_node(num, next_node, mut reader)!
+
+		if cmpt_started {
+			count = next_node.attributes['children'].int()
+			cmpt_started = nested_stmt(count, mut for_stack)!
+			if !cmpt_started {
+				generator.compound_stmt_end()
+			}
+		}
+	}
+
+	assert for_stack.is_empty()
+	assert cmpt_started == false
 }
 
 fn get_unary(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
+	println('getting unary op from node ${node}')
 	oper := node.attributes['op'] // this should be ++ or -- in case of for stmt
+	pos := node.attributes['pos']
 
 	line := reader.read_line()!
 	next_node, num := get_node_info(line)
@@ -215,7 +249,8 @@ fn get_unary(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
 
 	op := nodes.UnaryOp {
 		variable: next_node.attributes['name']
-		operation: node.attributes['op'] // this should be ++ or -- in case of for stmt
+		operation: oper // this should be ++ or -- in case of for stmt
+		position: pos
 	}// i could check here whether the operation is being done on an appropriate type.
 
 	return op

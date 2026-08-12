@@ -17,3 +17,9 @@ pub fn compound_stmt_start() {
 pub fn compound_stmt_end() {
 	println('END') // END
 }
+
+pub fn for_stmt(vars []nodes.VarDecl, unary_op nodes.UnaryOp) {
+	init_var := vars[0]
+	init_val := init_var.value
+	println('FOR ${init_var.name} := ${init_val} TO ... BY ... DO')
+}

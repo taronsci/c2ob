@@ -49,4 +49,5 @@ pub struct UnaryOp {
 pub:
 	variable string
 	operation string
+	position string
 }
