@@ -27,6 +27,8 @@ pub enum NodeName {
 	implicit_cast_expr
 	for_stmt
 
+	if_stmt
+	switch_stmt
 	// 2 + children under VarDecl
 	// call_expr
 	// init_list_expr
@@ -50,4 +52,12 @@ pub:
 	variable string
 	operation string
 	position string
+}
+
+pub struct BinaryOp {
+pub:
+	start_offset int
+	end_offset int
+pub mut:
+	expr string
 }

@@ -5,7 +5,7 @@ import io
 import generator
 import datatypes
 import nodes
-
+import regex
 
 const mp := {
 	'FunctionDecl': nodes.NodeName.function_decl
@@ -28,6 +28,9 @@ const mp := {
 	'ParenExpr': nodes.NodeName.paren_expr
 	'ImplicitCastExpr': nodes.NodeName.implicit_cast_expr
 	'ForStmt': nodes.NodeName.for_stmt
+
+	'IfStmt': nodes.NodeName.if_stmt
+	'SwitchStmt': nodes.NodeName.switch_stmt
 
 	// 2 + children under VarDecl
 	// CallExpr
@@ -124,6 +127,12 @@ fn handle_node(node_num nodes.NodeName, node nodes.Node, mut reader io.BufferedR
 		.for_stmt {
 			handle_for_stmt(node, mut reader)!
 		}
+		.if_stmt {
+			handle_if_stmt(node, mut reader)!
+		}
+		.switch_stmt {
+			handle_switch_stmt(node, mut reader)!
+		}
 		.return_stmt {
 			println('return stmt not supported yet')
 		}
@@ -131,6 +140,65 @@ fn handle_node(node_num nodes.NodeName, node nodes.Node, mut reader io.BufferedR
 			println('not supported yet')
 		}
 	}
+}
+
+fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
+	println('reached if stmt')
+	mut count := node.attributes['children'].int()
+
+	if count != 2 {
+		println('if stmt should have 2 children?')
+	}
+	mut line := reader.read_line()!
+	mut next_node, mut num := get_node_info(line)
+
+	println('IF')
+	if num == nodes.NodeName.binary_operator {
+		mut expr := expression(next_node, mut reader)!
+		read_expr(mut expr)!
+		generator.expr(expr)
+	} else {
+		if num == nodes.NodeName.unexposed_expr {
+			println('if stmt: type is ${next_node.attributes['type']}')
+		}
+	}
+	println('THEN')
+
+	// body of if IfStmt
+	line = reader.read_line()!
+	next_node, num = get_node_info(line)
+	count = next_node.attributes['children'].int()
+
+	if num == nodes.NodeName.compound_stmt {
+		println('if has {}: chld count ${count}')
+	} else {
+		println('if has 1 line')
+	}
+
+	mut if_stack := datatypes.Stack[int]{}
+	mut cmpt_started := nested_stmt(count, mut if_stack)!
+
+	for !if_stack.is_empty() {
+		line = reader.read_line()!
+		next_node, num = get_node_info(line)
+
+		handle_node(num, next_node, mut reader)!
+
+		if cmpt_started {
+			count = next_node.attributes['children'].int()
+			cmpt_started = nested_stmt(count, mut if_stack)!
+			if !cmpt_started {
+				generator.compound_stmt_end()
+			}
+		}
+	}
+
+	assert if_stack.is_empty()
+	assert cmpt_started == false
+}
+
+fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
+	println('reached switch stmt')
 }
 
 fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
@@ -169,9 +237,9 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 	}
 
 	// handle for binary op
-	line = reader.read_line()!
-	line = reader.read_line()!
-	line = reader.read_line()!
+	mut expr := expression(next_node, mut reader)!
+	read_expr(mut expr)!
+	generator.expr(expr)
 
 	for_started = nested_stmt(0, mut for_stmt_stack)!
 	assert for_stmt_stack.peek()! == 2
@@ -343,7 +411,7 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 				match num {
 					.binary_operator { // like int a = b + 5;
 						println('processing expression (Binary operator)')
-						expression(next_node, mut reader)
+						expression(next_node, mut reader)!
 						//i dont have to count nested expressions here, I can somehow skip it
 					}
 					else{
@@ -363,8 +431,13 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
           	[1] = 100
           }
         };
+
+        or
+
+        enum Color color = GREEN;
       */
       println('var_decl 2 not supported yet')
+      return nodes.VarDecl{}
 		}
 		else{
 			println('else')
@@ -384,8 +457,32 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
  // ├─ ConditionalOperator → condition + ? + true + : + false // eg. ConditionalOperator
  // ├─ InitListExpr → comma-separated children // eg. InitListExpr
  // └─ X
-fn expression(node nodes.Node, mut reader io.BufferedReader) {
-	println('not today :)')
+fn expression(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryOp {
+	txt := node.attributes['offsets']
+	println('starting binary_op: {txt}')
+
+	mut count := node.attributes['children'].int()
+	mut stack := datatypes.Stack[int]{}
+	mut binary_op_started := nested_stmt(count, mut stack)!
+
+	for binary_op_started {
+		line := reader.read_line()!
+		next_node, _ := get_node_info(line)
+		count = next_node.attributes['children'].int()
+		binary_op_started = nested_stmt(count, mut stack)!
+	}
+	println('expression end reached')
+
+	query := r'^(\d+)-(\d+)$'
+	mut re := regex.regex_opt(query) or { panic(err) }
+	re.match_string(txt)
+
+	ans := nodes.BinaryOp {
+		start_offset: re.get_group_by_id(txt, 0).int()
+		end_offset: re.get_group_by_id(txt, 1).int()
+	}
+
+	return ans
 }
 
 // attribute = identifier "=" value ;
@@ -418,4 +515,25 @@ fn get_node_info(line string) (nodes.Node, nodes.NodeName) {
 	}
 
 	return node, node_num
+}
+
+fn read_expr(mut node nodes.BinaryOp) ! {
+	file_name := '../examples/c_input/control_flow.c'
+
+	mut file := os.open(file_name) or {
+		eprintln('Failed to open file "${file_name}": ${err}')
+		return
+	}
+	defer {
+		file.close()
+	}
+
+	file.seek(node.start_offset, .start)!
+
+	length := node.end_offset - node.start_offset
+	mut buf := []u8{len: length}
+
+	file.read(mut buf)!
+	println('read expr: ${buf.bytestr()}')
+	node.expr = buf.bytestr()
 }

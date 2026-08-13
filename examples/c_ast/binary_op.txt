@@ -1,0 +1,29 @@
+FunctionDecl name=main return=int args=[] children=1
+  CompoundStmt children=4
+    DeclStmt children=1
+      VarDecl name=a type=int children=1
+        IntegerLiteral type=int value=3 children=0
+    DeclStmt children=1
+      VarDecl name=b type=int children=1
+        IntegerLiteral type=int value=5 children=0
+    DeclStmt children=1
+      VarDecl name=c type=int children=1
+        BinaryOperator name=- source=5:13-5:44 children=2
+          BinaryOperator name=+ source=5:13-5:29 children=2
+            UnexposedExpr name=a type=int children=1
+              DeclRefExpr name=a type=int children=0
+            BinaryOperator name=* source=5:17-5:29 children=2
+              ParenExpr type=int children=1
+                BinaryOperator name=- source=5:18-5:24 children=2
+                  IntegerLiteral type=int value=18 children=0
+                  IntegerLiteral type=int value=6 children=0
+              UnexposedExpr name=b type=int children=1
+                DeclRefExpr name=b type=int children=0
+          BinaryOperator name=/ source=5:32-5:44 children=2
+            IntegerLiteral type=int value=48 children=0
+            ParenExpr type=int children=1
+              BinaryOperator name=+ source=5:38-5:43 children=2
+                IntegerLiteral type=int value=8 children=0
+                IntegerLiteral type=int value=4 children=0
+    ReturnStmt children=1
+      IntegerLiteral type=int value=0 children=0
