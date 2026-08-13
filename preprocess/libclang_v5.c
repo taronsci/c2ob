@@ -60,7 +60,7 @@ void printLiteralValue(CXTranslationUnit tu, CXCursor cursor)
         const char *value = clang_getCString(token);
 
         if (value && value[0])
-            printf(" value=%s", value);
+            printf(" value=\"%s\"", value);
 
         clang_disposeString(token);
     }
@@ -99,7 +99,7 @@ static void printUnaryOperator(CXTranslationUnit tu, CXCursor cursor)
                 else if (i == numTokens - 1)
                     position = "post";
 
-                printf(" op=%s pos=%s",
+                printf(" op=\"%s\" pos=\"%s\"",
                        operator, position);
             }
 
@@ -138,7 +138,7 @@ void printSourceRange(CXTranslationUnit tu, CXSourceRange range)
 
     CXString filename = clang_getFileName(startFile);
     // source=%u:%u-%u:%u
-    printf(" offsets=%u-%u",
+    printf(" offsets=\"%u-%u\"",
            // clang_getCString(filename),
            // startLine,
            // startColumn,
@@ -173,7 +173,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
     const char *name = clang_getCString(spelling);
 
     if (name && name[0])
-        printf(" name=%s", name);
+        printf(" name=\"%s\"", name);
 
 
     CXType type = clang_getCursorType(cursor);
@@ -183,7 +183,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
         CXType resultType = clang_getResultType(type);
         CXString resultTypeName = clang_getTypeSpelling(resultType);
 
-        printf(" return=%s",
+        printf(" return=\"%s\"",
                clang_getCString(resultTypeName));
 
 
@@ -222,7 +222,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
         const char *typeStr = clang_getCString(typeName);
 
         if (typeStr && typeStr[0])
-            printf(" type=%s", typeStr);
+            printf(" type=\"%s\"", typeStr);
 
         clang_disposeString(typeName);
     }
@@ -249,7 +249,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
      */
     unsigned childCount = countChildren(cursor);
 
-    printf(" children=%u\n", childCount);
+    printf(" children=\"%u\"\n", childCount);
 
 
     /*
