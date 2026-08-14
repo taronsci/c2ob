@@ -1,6 +1,8 @@
 module nodes
 
 pub struct Node {
+pub:
+	type NodeName
 pub mut:
 	attributes map[string]string
 }
@@ -29,6 +31,9 @@ pub enum NodeName {
 
 	if_stmt
 	switch_stmt
+	case_stmt
+	break_stmt
+	compound_assign_operator
 	// 2 + children under VarDecl
 	// call_expr
 	// init_list_expr
@@ -39,9 +44,7 @@ pub enum NodeName {
 
 pub struct VarDecl {
 pub:
-	name string
-	type string
-
+	lhs LHS
 pub mut:
 	value ?string
 	literal_type ?NodeName
@@ -60,4 +63,51 @@ pub:
 	end_offset int
 pub mut:
 	expr string
+}
+
+pub struct SwitchNode {
+pub:
+	controlling_expr string
+pub mut:
+	cases []CaseNode
+}
+
+pub struct CaseNode {
+pub mut:
+	case string
+	// expressions
+	break bool
+}
+
+pub struct AssignNode {
+pub mut:
+	lhs LHS // maybe should be some specific type
+	rhs string
+	op string
+}
+
+enum AccessKind {
+	member
+	subscript
+	dereference
+}
+
+pub struct LHS {
+pub:
+	base string
+	type string // eg. int
+	lhs_kind NodeName
+pub mut:
+	kind []Access
+}
+
+pub struct Access {
+	kind AccessKind
+	value string
+}
+
+pub struct RHS { //temporary
+pub mut:
+	value string
+	type NodeName
 }
