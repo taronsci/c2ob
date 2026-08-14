@@ -25,8 +25,9 @@ int main(void)
     switch (color) {
         case RED:
             total += 1;
+            i--;
             break;
-        case GREEN:
+        case -1+2:
             total += 2;
             break;
         case BLUE:

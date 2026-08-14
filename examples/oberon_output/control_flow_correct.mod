@@ -1,5 +1,5 @@
 MODULE controlflow;
-CONST (* should enum be done like this?
+CONST (* should enum be done like this? *)
     RED = 0;
     GREEN = 1;
     BLUE = 2;
@@ -25,9 +25,13 @@ BEGIN
     color := 2;
 
     CASE color OF
-        0: total := total + 1;
-    |   1: INC(total, 2);
-    |   2: total := total + 3;
+        RED:
+            total := total + 1;
+            INC(i, -1);
+    |   GREEN:
+            INC(total, 2);
+    |   BLUE:
+            total := total + 3;
     ELSE
     END;
 
