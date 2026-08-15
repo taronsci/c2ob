@@ -189,7 +189,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
 
         unsigned numArgs = clang_Cursor_getNumArguments(cursor);
 
-        printf(" args=[");
+        printf(" args=\"[");
 
         for (unsigned i = 0; i < numArgs; i++) {
             CXCursor arg = clang_Cursor_getArgument(cursor, i);
@@ -206,7 +206,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
             clang_disposeString(argTypeName);
         }
 
-        printf("]");
+        printf("]\"");
 
         clang_disposeString(resultTypeName);
 
