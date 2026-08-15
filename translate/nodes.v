@@ -7,6 +7,10 @@ pub mut:
 	attributes map[string]string
 }
 
+pub fn (node Node) get_children() int {
+	return node.attributes['children'].int()
+}
+
 pub enum NodeName {
 	function_decl
 	compound_stmt
@@ -34,6 +38,8 @@ pub enum NodeName {
 	case_stmt
 	break_stmt
 	compound_assign_operator
+
+	enum_decl
 	// 2 + children under VarDecl
 	// call_expr
 	// init_list_expr

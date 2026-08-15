@@ -35,6 +35,8 @@ const mp := {
 	'BreakStmt': nodes.NodeName.break_stmt
 	'CompoundAssignOperator': nodes.NodeName.compound_assign_operator
 
+	'EnumDecl': nodes.NodeName.enum_decl
+
 	// 2 + children under VarDecl
 	// CallExpr
 	// InitListExpr
@@ -147,12 +149,24 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			assign_node := handle_cao(node, mut reader)!
 			generator.assign(assign_node)
 		}
-		.return_stmt {
-			println('return stmt not supported yet')
-		}
+		// .return_stmt {
+		// 	println('return stmt not supported yet')
+		// }
 		else {
-			println('not supported yet')
+			println('Node not supported yet: ${node}. Skipping..')
+			skip_node(node, mut reader)!
+			println('node skipped')
 		}
+	}
+}
+
+fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
+	mut count := node.get_children()
+	mut stack := datatypes.Stack[int]{}
+
+	for nested_stmt(count, mut stack)! {
+		next_node := get_next(mut reader)!
+		count = next_node.get_children()
 	}
 }
 
@@ -184,7 +198,7 @@ fn handle_cao(node nodes.Node, mut reader io.BufferedReader) !nodes.AssignNode {
 		println('rhs node is unknown: ${next_node}')
 	}
 
-	rhs := handle_expr_rhs(next_node)
+	rhs := handle_expr_rhs(next_node, mut reader)!
 	ans.rhs = rhs.value
 
 	return ans
@@ -332,11 +346,17 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 
 	// init part of for stmt
 	mut next_node := get_next(mut reader)!
-	if next_node.type != nodes.NodeName.decl_stmt {
+	mut vars := []nodes.VarDecl{}
+	if next_node.type == nodes.NodeName.binary_operator && next_node.attributes['name'] == '=' {
+		mut expr := expression(next_node, mut reader)!
+		read_expr(mut expr)!
+		generator.expr(expr) // this should be given to for
+	} else if next_node.type == nodes.NodeName.decl_stmt{
+		vars = handle_decl_stmt(next_node, mut reader)!
+	} else {
 		println('error in for stmt init: only decl_stmt is supported')
 	}
 
-	vars := handle_decl_stmt(next_node, mut reader)!
 	for_started = nested_stmt(0, mut for_stmt_stack)!
 
 	assert for_stmt_stack.peek()! == 3
@@ -355,7 +375,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 	// handle for binary op
 	mut expr := expression(next_node, mut reader)!
 	read_expr(mut expr)!
-	generator.expr(expr)
+	generator.expr(expr) //this should be given to for
 
 	for_started = nested_stmt(0, mut for_stmt_stack)!
 	assert for_stmt_stack.peek()! == 2
@@ -626,7 +646,7 @@ fn handle_expr_lhs(node nodes.Node) nodes.LHS {
 	return lhs
 }
 
-fn handle_expr_rhs(node nodes.Node) nodes.RHS {
+fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 	mut rhs := nodes.RHS{}
 
 	match node.type {
@@ -635,6 +655,16 @@ fn handle_expr_rhs(node nodes.Node) nodes.RHS {
 				value: node.attributes['value']
 				type: node.type
 			}
+		}
+		.unexposed_expr {
+			next_node := get_next(mut reader)!
+			if next_node.type == nodes.NodeName.decl_ref_expr {
+				rhs = nodes.RHS {
+					value: next_node.attributes['name']
+					type: next_node.type
+				}
+			}
+			println('decl_ref_expr not supported for case stmt rhs')
 		}
 		.decl_ref_expr {
 			println('decl_ref_expr not supported for case stmt rhs')
