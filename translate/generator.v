@@ -20,11 +20,11 @@ pub fn var_decl(node nodes.VarDecl) {
 }
 
 pub fn compound_stmt_start() {
-	println('BEGIN') // BEGIN
+	println('BEGIN')
 }
 
-pub fn compound_stmt_end() {
-	println('END') // END
+pub fn compound_stmt_end(suffix string) {
+	println('END${suffix}')
 }
 
 pub fn for_stmt(vars []nodes.VarDecl, unary_op nodes.UnaryOp) {

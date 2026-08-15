@@ -124,7 +124,6 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 		.compound_stmt {
 			generator.compound_stmt_start()
 			handle_compound_stmt(node, mut reader)!
-			generator.compound_stmt_end()
 		}
 		.decl_stmt {
 			handle_decl_stmt(node, mut reader)!
@@ -195,7 +194,9 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
 		next_node := get_next(mut reader)!
 		assert next_node.type == nodes.NodeName.compound_stmt
 		handle_compound_stmt(next_node, mut reader)!
+		generator.compound_stmt_end(' ${func_node.name};')
 	}
+	// need to print function name at the end
 }
 
 fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
@@ -275,7 +276,7 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 		println('if has 1 line')
 		handle_node(next_node, mut reader)!
 	}
-	generator.compound_stmt_end()
+	generator.compound_stmt_end(';')
 }
 
 fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
@@ -336,6 +337,7 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 	}
 	// handle ELSE
 	println('finished switch')
+	generator.compound_stmt_end(';')
 }
 
 fn handle_case_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.CaseNode {
@@ -457,7 +459,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 		handle_node(next_node, mut reader)!
 	}
 
-	generator.compound_stmt_end()
+	generator.compound_stmt_end(';')
 }
 
 fn get_unary(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
