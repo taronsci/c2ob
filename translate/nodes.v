@@ -11,7 +11,24 @@ pub fn (node Node) get_children() int {
 	return node.attributes['children'].int()
 }
 
+// if i print param count in ast, I wont need this
+pub fn (node Node) get_func_arg_count() !int {
+	if node.type != NodeName.function_decl {
+		return error('node is not a function decl')
+	}
+
+	args := node.attributes['args']
+	mut count := 0
+	for ch in args.bytes() {
+		if ch == `,` {
+			count++
+		}
+	}
+	return count + 1
+}
+
 pub enum NodeName {
+	default
 	function_decl
 	compound_stmt
 	decl_stmt
@@ -40,6 +57,7 @@ pub enum NodeName {
 	compound_assign_operator
 
 	enum_decl
+	parm_decl
 	// 2 + children under VarDecl
 	// call_expr
 	// init_list_expr
@@ -53,7 +71,7 @@ pub:
 	lhs LHS
 pub mut:
 	value ?string
-	literal_type ?NodeName
+	literal_type ?string
 }
 
 pub struct UnaryOp {
@@ -87,7 +105,7 @@ pub mut:
 
 pub struct AssignNode {
 pub mut:
-	lhs LHS // maybe should be some specific type
+	lhs LHS
 	rhs string
 	op string
 }
@@ -102,7 +120,7 @@ pub struct LHS {
 pub:
 	base string
 	type string // eg. int
-	lhs_kind NodeName
+	// lhs_kind NodeName
 pub mut:
 	kind []Access
 }
@@ -116,4 +134,18 @@ pub struct RHS { //temporary
 pub mut:
 	value string
 	type NodeName
+}
+
+pub struct FuncNode {
+pub:
+	name string
+	return string
+pub mut:
+	params []ParamNode
+}
+
+pub struct ParamNode {
+pub:
+	name string
+	type string
 }

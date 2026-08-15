@@ -8,6 +8,7 @@ import nodes
 import regex
 
 const mp := {
+	'default' : nodes.NodeName.default
 	'FunctionDecl': nodes.NodeName.function_decl
 	'CompoundStmt': nodes.NodeName.compound_stmt
 	'DeclStmt': nodes.NodeName.decl_stmt
@@ -36,6 +37,7 @@ const mp := {
 	'CompoundAssignOperator': nodes.NodeName.compound_assign_operator
 
 	'EnumDecl': nodes.NodeName.enum_decl
+	'ParmDecl': nodes.NodeName.parm_decl
 
 	// 2 + children under VarDecl
 	// CallExpr
@@ -53,7 +55,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/control_flow.txt'
+	file_name := '../examples/c_ast/functions.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -68,6 +70,7 @@ fn main() {
 		return
 	}
 }
+
 fn begin(mut reader io.BufferedReader) ! {
 	for !reader.end_of_stream() {
 		next_node := get_next(mut reader)!
@@ -116,7 +119,7 @@ fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !b
 fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 	match node.type {
 		.function_decl {
-			generator.function_decl(node)
+			handle_function_decl(node, mut reader)!
 		}
 		.compound_stmt {
 			generator.compound_stmt_start()
@@ -153,10 +156,45 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 		// 	println('return stmt not supported yet')
 		// }
 		else {
-			println('Node not supported yet: ${node}. Skipping..')
+			println('Node not supported yet: ${node}')
 			skip_node(node, mut reader)!
-			println('node skipped')
 		}
+	}
+}
+
+fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
+	println('start of function')
+	if node.attributes['name'] == 'main' {
+		return
+	}
+
+	mut func_node := nodes.FuncNode {
+		name: node.attributes['name']
+		return: node.attributes['return']
+	}
+
+	mut params := []nodes.ParamNode{}
+
+	mut count := node.get_func_arg_count()!
+	exists_body := node.get_children() - count > 0
+
+	for ; count > 0; count-- {
+		next_node := get_next(mut reader)!
+
+		param := nodes.ParamNode {
+			name: next_node.attributes['name']
+			type: next_node.attributes['type']
+		}
+		params << param
+	}
+
+	func_node.params = params
+	generator.function_decl(func_node)
+
+	if exists_body {
+		next_node := get_next(mut reader)!
+		assert next_node.type == nodes.NodeName.compound_stmt
+		handle_compound_stmt(next_node, mut reader)!
 	}
 }
 
@@ -165,6 +203,7 @@ fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
 	mut stack := datatypes.Stack[int]{}
 
 	for nested_stmt(count, mut stack)! {
+		print('skipping... ')
 		next_node := get_next(mut reader)!
 		count = next_node.get_children()
 	}
@@ -481,10 +520,6 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 	mut lhs := nodes.LHS{}
 	match count {
 		0 { // sth like int a; char c;
-			// mut var := nodes.VarDecl {
-			// 	name: node.attributes['name']
-			// 	type: node.attributes['type']
-			// }
 			lhs = nodes.LHS {
 				base: node.attributes['name']
 				type: node.attributes['type']
@@ -495,10 +530,6 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 			}
 		}
 		1 {
-			// mut var := nodes.VarDecl {
-			// 	name: node.attributes['name']
-			// 	type: node.attributes['type']
-			// }
 			lhs = nodes.LHS {
 				base: node.attributes['name']
 				type: node.attributes['type']
@@ -508,14 +539,13 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 				lhs: lhs
 			}
 
-			 // child of var_decl
-			mut next_node := get_next(mut reader)!
+			mut next_node := get_next(mut reader)! // child of var_decl
 
 			count = next_node.attributes['children'].int()
 
 			if count == 0 { // sth like int a = 5;
 				var.value = next_node.attributes['value']
-				var.literal_type = next_node.type
+				var.literal_type = node.attributes['type']
 			} else if count == 1 {
 				match next_node.type {
 					.unary_operator { // int a = -6
@@ -527,7 +557,7 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 						_ = nested_stmt(count, mut decl_stmt_stack)!
 
 						var.value = '-${next_node.attributes['value']}'
-						var.literal_type = next_node.type
+						var.literal_type = node.attributes['type']
 					}
 					.paren_expr { // paren expr
 						println('not supported 15')
@@ -541,9 +571,11 @@ fn var_decl(node nodes.Node, mut decl_stmt_stack datatypes.Stack[int], mut reade
 				match next_node.type {
 					.binary_operator { // like int a = b + 5;
 						println('processing expression (Binary operator)')
-						expression(next_node, mut reader)!
-						//i dont have to count nested expressions here, I can somehow skip it
-						// need to return expr here :)
+						mut expr := expression(next_node, mut reader)!
+						read_expr(mut expr)!
+						// i dont have to count nested expressions here, I can somehow skip it
+						var.value = expr.expr
+						var.literal_type = node.attributes['type']
 					}
 					else{
 						println('not supported 2+ children varDecl')
@@ -624,7 +656,6 @@ fn handle_expr_lhs(node nodes.Node) nodes.LHS {
 			lhs = nodes.LHS {
 				base: node.attributes['name']
 				type: node.attributes['type']
-				lhs_kind: node.type
 			}
 		}
 		// .member_expr {
@@ -731,7 +762,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/control_flow.c'
+	file_name := '../examples/c_input/functions.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')

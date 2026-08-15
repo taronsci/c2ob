@@ -2,8 +2,17 @@ module generator
 
 import nodes
 
-pub fn function_decl(node nodes.Node) {
-	println('function_decl: ${node}')
+pub fn function_decl(node nodes.FuncNode) {
+	mut str := '('
+	for param in node.params {
+		str = '${str}${param.name} : ${param.type}; '
+	}
+	if node.params.len != 0 {
+		str = '${str[..str.len - 2]}'
+	}
+	str = '${str})'
+
+	println('PROCEDURE ${node.name} ${str} : ${node.return}')
 }
 
 pub fn var_decl(node nodes.VarDecl) {
