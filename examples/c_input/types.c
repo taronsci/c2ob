@@ -1,4 +1,4 @@
-typedef unsigned long ulong;
+typedef unsigned long blah;
 typedef int (*Callback)(int);
 
 enum Color {

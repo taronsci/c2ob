@@ -215,6 +215,26 @@ enum CXChildVisitResult visitor(CXCursor cursor,
     } else if (cursorKind == CXCursor_BinaryOperator) {
         CXSourceRange range = clang_getCursorExtent(cursor);
         printSourceRange(data->tu, range);
+    } else if (cursorKind == CXCursor_TypedefDecl) {
+        CXType underlyingType = clang_getTypedefDeclUnderlyingType(cursor);
+        CXString underlyingTypeName =
+            clang_getTypeSpelling(underlyingType);
+
+        const char *underlyingTypeStr =
+            clang_getCString(underlyingTypeName);
+
+        if (underlyingTypeStr && underlyingTypeStr[0])
+            printf(" underlying=\"%s\"", underlyingTypeStr);
+
+        // if (underlyingType.kind == CXType_Pointer) {
+            // CXType pointee = clang_getPointeeType(underlyingType);
+//
+            // if (pointee.kind == CXType_FunctionProto) {
+                // printf(" callback=\"true\"");
+            // }
+        // }
+
+        clang_disposeString(underlyingTypeName);
     } else {
 
         CXString typeName = clang_getTypeSpelling(type);
