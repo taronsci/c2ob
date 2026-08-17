@@ -7,7 +7,7 @@ pub mut:
 	attributes map[string]string
 }
 
-pub fn (node Node) get_children() int {
+pub fn (node Node) get_child_count() int {
 	return node.attributes['children'].int()
 }
 
@@ -58,6 +58,9 @@ pub enum NodeName {
 
 	enum_decl
 	enum_constant_decl
+
+	field_decl
+	type_ref
 
 	parm_decl
 	// 2 + children under VarDecl
@@ -165,4 +168,17 @@ pub:
 pub mut:
 	value ?string
 	// type ?NodeName
+}
+
+pub struct StructNode {
+pub:
+	name string
+pub mut:
+	fields []StructField
+}
+
+pub struct StructField {
+pub:
+	name string
+	type string
 }

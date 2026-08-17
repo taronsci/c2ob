@@ -48,3 +48,7 @@ pub fn unary(node nodes.UnaryOp) {
 pub fn enm(node nodes.EnumNode) {
 	println('enum ${node}')
 }
+
+pub fn strct(node nodes.StructNode) {
+	println('struct ${node}')
+}

@@ -41,6 +41,9 @@ const mp := {
 
 	'ParmDecl': nodes.NodeName.parm_decl
 
+	'FieldDecl': nodes.NodeName.field_decl
+	'TypeRef': nodes.NodeName.type_ref
+
 	// 2 + children under VarDecl
 	// CallExpr
 	// InitListExpr
@@ -146,6 +149,10 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			enm := handle_enum_decl(node, mut reader)!
 			generator.enm(enm)
 		}
+		.struct_decl {
+			strct := handle_struct_decl(node, mut reader)!
+			generator.strct(strct)
+		}
 		.break_stmt {
 			// handle_break_stmt(node, mut reader)
 		}
@@ -167,8 +174,47 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 	}
 }
 
+fn handle_struct_field(node nodes.Node, mut reader io.BufferedReader) !nodes.StructField {
+	count := node.get_child_count()
+	if count > 1 {
+		println('unknown struct field decl.')
+	}
+
+	if count == 1 {
+		next_node := get_next(mut reader)!
+		assert next_node.type == nodes.NodeName.type_ref
+	}
+
+	field := nodes.StructField {
+		name: node.attributes['name']
+		type: node.attributes['type']
+	}
+
+	return field
+}
+
+fn handle_struct_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.StructNode {
+	count := node.get_child_count()
+
+	mut fields := []nodes.StructField{}
+	for i in 0 .. count {
+		next_node := get_next(mut reader)!
+		assert next_node.type == nodes.NodeName.field_decl
+		field := handle_struct_field(next_node, mut reader)!
+		fields << field
+	}
+
+	strct := nodes.StructNode {
+		name: node.attributes['name']
+		fields: fields
+	}
+
+	return strct
+}
+
+
 fn handle_enum_const_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumConstNode {
-	count := node.get_children()
+	count := node.get_child_count()
 
 	mut const_node := nodes.EnumConstNode {
 		name: node.attributes['name']
@@ -187,7 +233,7 @@ fn handle_enum_const_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.
 fn handle_enum_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumNode {
 	println('starting enum definition')
 
-	count := node.get_children()
+	count := node.get_child_count()
 
 	mut consts := []nodes.EnumConstNode{}
 	mut next_node := nodes.Node{}
@@ -221,7 +267,7 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
 	mut params := []nodes.ParamNode{}
 
 	mut count := node.get_func_arg_count()!
-	exists_body := node.get_children() - count > 0
+	exists_body := node.get_child_count() - count > 0
 
 	for ; count > 0; count-- {
 		next_node := get_next(mut reader)!
@@ -246,13 +292,13 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
 }
 
 fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
-	mut count := node.get_children()
+	mut count := node.get_child_count()
 	mut stack := datatypes.Stack[int]{}
 
 	for nested_stmt(count, mut stack)! {
 		print('skipping... ')
 		next_node := get_next(mut reader)!
-		count = next_node.get_children()
+		count = next_node.get_child_count()
 	}
 }
 
