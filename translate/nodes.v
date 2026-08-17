@@ -57,6 +57,8 @@ pub enum NodeName {
 	compound_assign_operator
 
 	enum_decl
+	enum_constant_decl
+
 	parm_decl
 	// 2 + children under VarDecl
 	// call_expr
@@ -148,4 +150,19 @@ pub struct ParamNode {
 pub:
 	name string
 	type string
+}
+
+pub struct EnumNode {
+pub:
+	name string
+	type string
+	consts []EnumConstNode
+}
+
+pub struct EnumConstNode {
+pub:
+	name string
+pub mut:
+	value ?string
+	// type ?NodeName
 }

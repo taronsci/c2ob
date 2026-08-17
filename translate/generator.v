@@ -44,3 +44,7 @@ pub fn assign(node nodes.AssignNode) {
 pub fn unary(node nodes.UnaryOp) {
 	println('unary op: ${node}')
 }
+
+pub fn enm(node nodes.EnumNode) {
+	println('enum ${node}')
+}

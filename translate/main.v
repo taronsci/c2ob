@@ -37,6 +37,8 @@ const mp := {
 	'CompoundAssignOperator': nodes.NodeName.compound_assign_operator
 
 	'EnumDecl': nodes.NodeName.enum_decl
+	'EnumConstantDecl': nodes.NodeName.enum_constant_decl
+
 	'ParmDecl': nodes.NodeName.parm_decl
 
 	// 2 + children under VarDecl
@@ -55,7 +57,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/functions.txt'
+	file_name := '../examples/c_ast/types.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -140,6 +142,10 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 		.case_stmt {
 			handle_case_stmt(node, mut reader)!
 		}
+		.enum_decl {
+			enm := handle_enum_decl(node, mut reader)!
+			generator.enm(enm)
+		}
 		.break_stmt {
 			// handle_break_stmt(node, mut reader)
 		}
@@ -159,6 +165,46 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			skip_node(node, mut reader)!
 		}
 	}
+}
+
+fn handle_enum_const_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumConstNode {
+	count := node.get_children()
+
+	mut const_node := nodes.EnumConstNode {
+		name: node.attributes['name']
+	}
+
+	if count == 1 {
+		next_node := get_next(mut reader)!
+		const_node.value = next_node.attributes['value']
+	} else if count > 1 {
+		println('unknown enum declaration')
+	}
+
+	return const_node
+}
+
+fn handle_enum_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumNode {
+	println('starting enum definition')
+
+	count := node.get_children()
+
+	mut consts := []nodes.EnumConstNode{}
+	mut next_node := nodes.Node{}
+	for i in 0 .. count {
+		next_node = get_next(mut reader)!
+		assert next_node.type == nodes.NodeName.enum_constant_decl
+		const_node := handle_enum_const_decl(next_node, mut reader)!
+		consts << const_node
+	}
+
+	enm := nodes.EnumNode {
+		name: node.attributes['name']
+		type: next_node.attributes['type']
+		consts: consts
+	}
+
+	return enm
 }
 
 fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
@@ -764,7 +810,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/functions.c'
+	file_name := '../examples/c_input/types.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
