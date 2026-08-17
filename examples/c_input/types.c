@@ -18,8 +18,12 @@ union Number {
 };
 
 struct Node {
+    const int id;
     int value;
     struct Node *next;
+    struct Point point;
+    enum Color color;
+    ulong number;
 };
 
 int main(void){}

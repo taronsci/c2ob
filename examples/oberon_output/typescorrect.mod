@@ -17,8 +17,12 @@ TYPE
 
     NodePtr = POINTER TO Node;
     Node = RECORD
+        id: INTEGER; (* const? *)
         value: INTEGER;
         next: NodePtr;
+        point: Point;
+        color: INTEGER;
+        number: ulong;
     END;
 
 BEGIN
