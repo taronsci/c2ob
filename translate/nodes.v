@@ -61,6 +61,7 @@ pub enum NodeName {
 
 	field_decl
 	type_ref
+	typedef_decl
 
 	parm_decl
 	// 2 + children under VarDecl
@@ -178,6 +179,12 @@ pub mut:
 }
 
 pub struct StructField {
+pub:
+	name string
+	type string
+}
+
+pub struct TypedefNode {
 pub:
 	name string
 	type string

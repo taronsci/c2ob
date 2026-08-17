@@ -23,7 +23,7 @@ struct Node {
     struct Node *next;
     struct Point point;
     enum Color color;
-    ulong number;
+    blah number;
 };
 
 int main(void){}

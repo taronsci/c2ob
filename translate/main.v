@@ -43,6 +43,7 @@ const mp := {
 
 	'FieldDecl': nodes.NodeName.field_decl
 	'TypeRef': nodes.NodeName.type_ref
+	'TypedefDecl' : nodes.NodeName.typedef_decl
 
 	// 2 + children under VarDecl
 	// CallExpr
@@ -153,6 +154,10 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			strct := handle_struct_decl(node, mut reader)!
 			generator.strct(strct)
 		}
+		.typedef_decl {
+			type := handle_typedef_decl(node, mut reader)!
+			generator.typedef(type)
+		}
 		.break_stmt {
 			// handle_break_stmt(node, mut reader)
 		}
@@ -172,6 +177,34 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			skip_node(node, mut reader)!
 		}
 	}
+}
+
+fn handle_typedef_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.TypedefNode {
+	count := node.get_child_count()
+
+	typedef := nodes.TypedefNode {
+		name: node.attributes['name']
+		type: node.attributes['underlying']
+	}
+
+	if is_callback(node.attributes['underlying']) {
+		println('callback typedef decl?')
+	}
+
+	for i in 0 .. count {
+		next_node := get_next(mut reader)!
+		assert next_node.type == nodes.NodeName.parm_decl
+	}
+
+	return typedef
+}
+
+fn is_callback(txt string) bool {
+	query := r'\(\*[^)]*\)\('
+  mut re := regex.regex_opt(query) or { panic(err) }
+
+  matches := re.find_all(txt)
+  return matches.len > 0
 }
 
 fn handle_struct_field(node nodes.Node, mut reader io.BufferedReader) !nodes.StructField {
@@ -211,7 +244,6 @@ fn handle_struct_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Stru
 
 	return strct
 }
-
 
 fn handle_enum_const_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumConstNode {
 	count := node.get_child_count()

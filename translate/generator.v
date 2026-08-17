@@ -52,3 +52,7 @@ pub fn enm(node nodes.EnumNode) {
 pub fn strct(node nodes.StructNode) {
 	println('struct ${node}')
 }
+
+pub fn typedef(node nodes.TypedefNode) {
+	println('typedef ${node}')
+}
