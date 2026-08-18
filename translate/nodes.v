@@ -68,7 +68,7 @@ pub enum NodeName {
 	// call_expr
 	// init_list_expr
 	// conditional_operator
-	// array_subscript_expr
+	array_subscript_expr
 	// member_expr
 }
 
@@ -116,7 +116,7 @@ pub mut:
 	op string
 }
 
-enum AccessKind {
+pub enum AccessKind {
 	member
 	subscript
 	dereference
@@ -132,6 +132,7 @@ pub mut:
 }
 
 pub struct Access {
+pub:
 	kind AccessKind
 	value string
 }
