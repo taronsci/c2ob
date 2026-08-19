@@ -66,10 +66,10 @@ pub enum NodeName {
 	parm_decl
 	// 2 + children under VarDecl
 	// call_expr
-	// init_list_expr
+	init_list_expr
 	// conditional_operator
 	array_subscript_expr
-	// member_expr
+	member_ref_expr
 }
 
 pub struct VarDecl {
