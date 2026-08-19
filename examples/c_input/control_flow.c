@@ -35,5 +35,20 @@ int main(void)
             break;
     }
 
+
+
+        // if (a = 5) {
+        //     return 2;
+        // }
+        // for (a < 5; a = 6; a++) {
+
+        // }
+        // switch (a = 5) {
+        //     case 4-5:
+        //         a = 6;
+        //         break;
+        // }
+
+
     return total;
 }
