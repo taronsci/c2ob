@@ -35,20 +35,33 @@ int main(void)
             break;
     }
 
+    int b = 0;
+    while(b < 5) {
+        i++;
+        b += 1;
+    }
 
+    do
+        i++;
+    while(i < 10);
 
-        // if (a = 5) {
-        //     return 2;
-        // }
-        // for (a < 5; a = 6; a++) {
+    do {
+        i++;
+        b += 1;
+    } while(b < 10);
 
-        // }
-        // switch (a = 5) {
-        //     case 4-5:
-        //         a = 6;
-        //         break;
-        // }
+    int a = (i = 6);
 
+    for (int i = 5; i < 10; i++) {
+        if (i % 5 == 0) {
+            continue;
+        } else if (i == 9 || i % 2 == 0) {
+            break;
+        } else {
+            b += 2;
+        }
+        b++;
+    }
 
     return total;
 }

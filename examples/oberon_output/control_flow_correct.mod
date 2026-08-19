@@ -7,6 +7,8 @@ VAR
     total, j : INTEGER;
     i : INTEGER;
     color : INTEGER;
+    b: INTEGER;
+    a: INTEGER;
 BEGIN
     j := 0;
 
@@ -34,5 +36,31 @@ BEGIN
             total := total + 3;
     ELSE
     END;
+
+    b := 0;
+    WHILE b < 5 DO
+        INC(i, 1);
+        INC(b, 1);
+    END;
+
+    REPEAT
+        INC(i, 1);
+        INC(b, 1);
+        i := 6;
+        a := i;
+    UNTIL ~(b < 10);
+
+    FOR i := 5 TO 9 DO
+        IF i MOD 5 = 0 THEN
+            (* CONTINUE; *)
+        ELSIF i = 9 OR ~ODD(i) THEN (* not compiling.. *)
+            (* BREAK; *)
+        ELSE
+            INC(b, 2);
+        END;
+
+        INC(b, 1);
+    END;
+
 
 END controlflow.
