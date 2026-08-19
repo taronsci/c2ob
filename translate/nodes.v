@@ -63,6 +63,9 @@ pub enum NodeName {
 	type_ref
 	typedef_decl
 
+	while_stmt
+	do_stmt
+
 	parm_decl
 	// 2 + children under VarDecl
 	// call_expr

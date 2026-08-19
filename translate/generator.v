@@ -56,3 +56,15 @@ pub fn strct(node nodes.StructNode) {
 pub fn typedef(node nodes.TypedefNode) {
 	println('typedef ${node}')
 }
+
+pub fn while(node nodes.BinaryOp) {
+	println('WHILE ${node.expr} DO')
+}
+
+pub fn repeat() {
+	println('REPEAT')
+}
+
+pub fn until(node nodes.BinaryOp) {
+	println('UNTIL ~(${node.expr});')
+}

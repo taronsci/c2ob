@@ -45,6 +45,9 @@ const mp := {
 	'TypeRef': nodes.NodeName.type_ref
 	'TypedefDecl' : nodes.NodeName.typedef_decl
 
+	'WhileStmt' : nodes.NodeName.while_stmt
+	'DoStmt' : nodes.NodeName.do_stmt
+
 	// 2 + children under VarDecl
 	// CallExpr
 	'InitListExpr' : nodes.NodeName.init_list_expr
@@ -61,7 +64,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/decl.txt'
+	file_name := '../examples/c_ast/control_flow.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -179,6 +182,12 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 				generator.assign(assign_node)
 			}
 		}
+		.while_stmt {
+			handle_while_stmt(node, mut reader)!
+		}
+		.do_stmt {
+			handle_do_stmt(node, mut reader)!
+		}
 		// .return_stmt {
 		// 	println('return stmt not supported yet')
 		// }
@@ -187,6 +196,65 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			skip_node(node, mut reader)!
 		}
 	}
+}
+
+fn handle_while_stmt(node nodes.Node, mut reader io.BufferedReader)! {
+	count := node.get_child_count()
+	assert count == 2, 'while stmt should have 2 children'
+
+	mut next_node := get_next(mut reader)!
+	if next_node.type != nodes.NodeName.binary_operator {
+		println('unsupported while loop condition.')
+	}
+
+	while_ops := ['<','>','>=','<=']
+	if next_node.attributes['name'] !in while_ops {
+		println('not a good Oberon while loop')
+	}
+
+	binary_op := binary_operator_non_assign(next_node, mut reader)!
+	generator.while(binary_op)
+
+	next_node = get_next(mut reader)!
+
+	if next_node.type == nodes.NodeName.compound_stmt {
+		handle_compound_stmt(next_node, mut reader)!
+	} else {
+		println('while has 1 line')
+		handle_node(next_node, mut reader)!
+	}
+
+	generator.compound_stmt_end(';')
+}
+
+fn handle_do_stmt(node nodes.Node, mut reader io.BufferedReader)! {
+	println('do while stmt')
+	count := node.get_child_count()
+	assert count == 2, 'do stmt should have 2 children'
+
+	mut next_node := get_next(mut reader)!
+
+	generator.repeat()
+
+	if next_node.type == nodes.NodeName.compound_stmt {
+		handle_compound_stmt(next_node, mut reader)!
+	} else {
+		println('do has 1 line')
+		handle_node(next_node, mut reader)!
+	}
+
+	next_node = get_next(mut reader)!
+	if next_node.type != nodes.NodeName.binary_operator {
+		println('unsupported do while loop condition.')
+	}
+
+	while_ops := ['<','>','>=','<=']
+	if next_node.attributes['name'] !in while_ops {
+		println('not a good Oberon do while loop')
+	}
+
+	binary_op := binary_operator_non_assign(next_node, mut reader)!
+	generator.until(binary_op)
 }
 
 fn handle_typedef_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.TypedefNode {
@@ -391,7 +459,9 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 
 	println('IF')
 	if next_node.type == nodes.NodeName.binary_operator {
-		assert next_node.attributes['name'] != '=', 'if stmt has = in condition'
+		if next_node.attributes['name'] == '=' {
+			println('WARNING: if stmt has = in condition')
+		}
 		mut expr := binary_operator_non_assign(next_node, mut reader)!
 		generator.expr(expr)
 	} else {
@@ -429,7 +499,7 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
     mut contr_expr := ' '
     if next_node.type == nodes.NodeName.binary_operator {
     	if next_node.attributes['name'] == '=' {
-     		println('switch stmt has = in controlling_expr')
+     		println('WARNING: switch stmt has = in controlling_expr')
      	}
 		mut expr := binary_operator_non_assign(next_node, mut reader)!
 		contr_expr = expr.expr
@@ -555,7 +625,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
 
 	// handle for binary op
 	if next_node.attributes['name'] == '=' {
-		println('for stmt has assign in update section')
+		println('WARNING: for stmt has assign in update section. This will be infinite loop')
 	}
 	mut expr := binary_operator_non_assign(next_node, mut reader)!
 	generator.expr(expr) //this should be given to for
@@ -856,14 +926,9 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			bin_op := binary_operator_non_assign(node, mut reader)! // binary_op
 			lhs = nodes.LHS {
 				base: bin_op.expr
-				type: 'read ffrom file'
+				type: 'read from file'
 			}
-			// lhs := lhs_member_ref_expr(node, mut reader)!
 		}
-		// .array_subscript_expr {
-		// 	bin_op := binary_operator_non_assign(node, mut reader)! // binary_op
-		// 	// lhs = lhs_array_subscript_expr(node, mut reader)!
-		// }
 		.unary_operator { // only dereferenced pointer
 			println('dereferenced pointer not supported for lhs')
 		}
@@ -979,7 +1044,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/decl.c'
+	file_name := '../examples/c_input/control_flow.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
