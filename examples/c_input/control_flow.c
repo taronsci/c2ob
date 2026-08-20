@@ -50,8 +50,6 @@ int main(void)
         b += 1;
     } while(b < 10);
 
-    int a = (i = 6);
-
     for (int i = 5; i < 10; i++) {
         if (i % 5 == 0) {
             continue;
