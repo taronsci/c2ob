@@ -32,8 +32,8 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
           IntegerLiteral type=`int` value=`10` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`g` type=`int[6]` children=`1`
-        IntegerLiteral type=`int` value=`6` children=`0`
+      VarDecl name=`g` type=`int[c]` children=`1`
+        DeclRefExpr name=`c` type=`int` children=`0`
     DeclStmt children=`1`
       VarDecl name=`n` type=`struct N` children=`1`
         TypeRef name=`struct N` type=`struct N` children=`0`

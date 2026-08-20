@@ -23,7 +23,7 @@ int main(void) {
 
     int c = a + 10;
 
-    int g[6];
+    int g[c];
 
     struct N n;
     //     = {
