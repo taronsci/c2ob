@@ -22,12 +22,11 @@ const mp := {
 
 	'FloatingLiteral': nodes.NodeName.floating_literal
 	'CharacterLiteral': nodes.NodeName.character_literal
-	'CXXBoolLiteralExpr': nodes.NodeName.cxx_bool_literal_expr
 	'StringLiteral': nodes.NodeName.string_literal
 
 	'UnaryOperator': nodes.NodeName.unary_operator
 	'ParenExpr': nodes.NodeName.paren_expr
-	'ImplicitCastExpr': nodes.NodeName.implicit_cast_expr
+	'CStyleCastExpr': nodes.NodeName.c_style_cast_expr
 	'ForStmt': nodes.NodeName.for_stmt
 
 	'IfStmt': nodes.NodeName.if_stmt
@@ -865,12 +864,11 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			}
 		}
 		.unexposed_expr {
-			next_node := get_next(mut reader)!
+			mut next_node := get_next(mut reader)!
 			match next_node.type {
 				.decl_ref_expr {
 					rhs = nodes.RHS {
 						value: next_node.attributes['name']
-						// type: next_node.type
 						type: node.attributes['type']
 					}
 				}
@@ -880,13 +878,21 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 						type: next_node.attributes['type']
 					}
 				}
+				.unexposed_expr {
+					println('most likely an implicit cast')
+					next_node = get_next(mut reader)!
+					rhs = handle_expr_rhs(next_node, mut reader)!
+				}
 				else {
 					println('${next_node.type} not supported for rhs')
 				}
 			}
 		}
-		.type_ref, .decl_ref_expr { // eg. struct N n; int[n];
-			println('decl_ref_expr or type_ref') // same info as above line, not needed?
+		.decl_ref_expr { // eg. int[n];
+			rhs = nodes.RHS {
+				value: node.attributes['name']
+				type: node.attributes['type']
+			}
 		}
 		.member_ref_expr, .array_subscript_expr {
 			bin_op := binary_operator_non_assign(node, mut reader)!
@@ -918,6 +924,10 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			next_node := get_next(mut reader)!
 			rhs = handle_expr_rhs(next_node, mut reader)!
 			rhs.value = '(${rhs.value})'
+		}
+		.c_style_cast_expr {
+			next_node := get_next(mut reader)!
+			rhs = handle_expr_rhs(next_node, mut reader)!
 		}
 		else {
 			println('unknown rhs node: ${node}')

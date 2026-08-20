@@ -42,12 +42,11 @@ pub enum NodeName {
 
 	floating_literal
 	character_literal
-	cxx_bool_literal_expr
+	c_style_cast_expr
 	string_literal
 
 	unary_operator
 	paren_expr
-	implicit_cast_expr
 	for_stmt
 
 	if_stmt
