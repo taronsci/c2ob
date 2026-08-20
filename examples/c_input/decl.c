@@ -23,6 +23,8 @@ int main(void) {
 
     int c = a + 10;
 
+    int g[6];
+
     struct N n;
     //     = {
     //     .b = 5,
@@ -65,6 +67,18 @@ int main(void) {
     unsigned long ul = 5000ul;
     long long ll = 5ll;
     long double ld = 10.5l; // integer_literal when 10, float_literal when 10.5
+
+    int e = (i = 6);
+    int o = i = 5;
+    c = i = (5 + 6);
+
+    int cube[3][2][1];
+    cube[0][0][0] = 1;
+
+    int fp = -(4 - 5);
+    int fe = -(3 - 8) * 7;
+
+    (c) = 5;
 
     return 0;
 }
