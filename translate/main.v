@@ -64,7 +64,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/control_flow.txt'
+	file_name := '../examples/c_ast/decl.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -169,7 +169,7 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) ! {
 			generator.unary(unary_op)
 		}
 		.compound_assign_operator {
-			assign_node := handle_cao(node, mut reader)!
+			assign_node := binary_operator_assign(node, mut reader)!
 			generator.assign(assign_node)
 		}
 		.binary_operator {
@@ -412,40 +412,6 @@ fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
 		next_node := get_next(mut reader)!
 		count = next_node.get_child_count()
 	}
-}
-
-fn handle_cao(node nodes.Node, mut reader io.BufferedReader) !nodes.AssignNode {
-	mut count := node.get_child_count()
-	assert count == 2
-
-	mut ans := nodes.AssignNode {
-		op: node.attributes['name']
-	}
-
-	// left side
-	mut next_node := get_next(mut reader)!
-	lhs := handle_expr_lhs(next_node, mut reader)!
-	ans.lhs = lhs
-
-	// right hand side
-	next_node = get_next(mut reader)!
-
-	nm := next_node.type.str()
-	// maybe it makes sense to have separate fnctions for these to make it simpler
-	if nm.contains('literal') {
-		println('rhs node is literal')
-	} else if nm.contains('expr') {
-		println('rhs node is expr')
-	} else if nm.contains('operator') {
-		println('rhs node is operator')
-	} else {
-		println('rhs node is unknown: ${next_node}')
-	}
-
-	rhs := handle_expr_rhs(next_node, mut reader)!
-	ans.rhs = rhs.value
-
-	return ans
 }
 
 fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) ! {
@@ -727,152 +693,87 @@ fn var_decl_no_init(node nodes.Node) nodes.VarDecl {
 	}
 }
 
-fn var_decl_init_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
-	println('Processing: var_decl_init_simple')
-	mut var := var_decl_no_init(node)
+fn var_decl_init_list_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
+	mut rhs := nodes.RHS{}
 
-	mut next_node := get_next(mut reader)!
-
-	mut count := next_node.get_child_count()
-
-	if count == 0 { // sth like int a = 5; int b[10]; float c = 4.5f
-		type := node.attributes['type']
-		var.literal_type = type
-
-		match next_node.type {
-			.integer_literal, .string_literal, .floating_literal {
-				var.value = next_node.attributes['value']
-			}
-			.type_ref, .decl_ref_expr { // eg. struct N n; int[n];
-				// same info as above line, not needed?
-			}
-			else {
-				println('var_decl_init_simple not supported')
-			}
+	type := node.attributes['type']
+	if type.contains('[') { // int a[5] = {1, 2, 3, 4};
+		mut count := node.get_child_count()
+		mut vals := '${count};'
+		for ; count > 0; count-- {
+			next_node := get_next(mut reader)!
+			vals = '${vals}${next_node.attributes['value']};'
 		}
-	} else if count == 1 {
-		match next_node.type {
-			.unary_operator { // int a = -6
-				next_node = get_next(mut reader)!
-				count = next_node.get_child_count()
-				if count != 0 { // can be paren followed by binary op
-					println('not supported')
-				}
-
-				var.value = '-${next_node.attributes['value']}'
-				var.literal_type = node.attributes['type']
-			}
-			.unexposed_expr { // float a = 4.5; => double
-				next_node = get_next(mut reader)! // might be the same story with long
-				if next_node.type != nodes.NodeName.floating_literal && next_node.type != nodes.NodeName.string_literal {
-					println('unexposed is not floating/string lit in var_decl_init_simple')
-				}
-				var.value = next_node.attributes['value']
-				var.literal_type = next_node.attributes['type'] // should maybe be node.
-			}
-			.paren_expr {
-				println('not supported paren expr in var_decl_init_simple') // this can have a binary op child
-			}
-			else {
-				println('not supported var_decl_init_simple')
-			}
+		rhs = nodes.RHS {
+			value: vals
+			type: type
 		}
-	} else if count == 2 {
-		match next_node.type {
-			.binary_operator { // like int a = b + 5;
-				println('processing expression (Binary operator)')
-				mut assign := binary_operator_non_assign(next_node, mut reader)!
-				var.value = assign.expr
-				var.literal_type = node.attributes['type']
-			}
-			else{
-				println('not supported 2+ children varDecl')
-			}
-		}
+	} else if type.contains('struct') {
+		/*
+		struct Data d = {
+    		.y = 50,
+        	.arr = {
+           		[1] = 100
+            }
+        }
+        */
+		println('unsuppported declaration of struct')
+		skip_node(node, mut reader)!
+	} else {
+		println('unknown init_list_expr in var_decl_init_complex')
+		skip_node(node, mut reader)!
 	}
 
-	return var
-}
-
-fn var_decl_init_complex(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
-	println('starting 2 child var decl')
-	is_array := node.attributes['type'].contains('[')
-
-	mut var_decl := var_decl_no_init(node) // name , type
-
-	mut next_node := get_next(mut reader)!
-	if next_node.type != nodes.NodeName.type_ref && next_node.type != nodes.NodeName.integer_literal {
-		println('unknown var_decl_init_complex 1st')
-	}
-
-	next_node = get_next(mut reader)!
-
-	match next_node.type {
-		.unexposed_expr { // eg. enum Color color = GREEN;
-			next_node = get_next(mut reader)!
-			assert next_node.type == nodes.NodeName.decl_ref_expr, 'unknown unexposed_expr in var_decl_init_complex'
-
-			var_decl.value = next_node.attributes['name']
-			var_decl.literal_type = next_node.attributes['type']
-		}
-		.init_list_expr { // eg. int a[5] = {1, 2, 3, 4};
-			/* or
-				struct Data d = {
-      				.y = 50,
-         			.arr = {
-           				[1] = 100
-               		}
-                };
-			*/
-			type := next_node.attributes['type']
-			if type.contains('[') {
-				mut count := next_node.get_child_count()
-				mut vals := '${count};'
-				for ; count > 0; count-- {
-					next_node = get_next(mut reader)!
-					vals = '${vals}${next_node.attributes['value']};'
-				}
-				var_decl.value = vals
-			} else if type.contains('struct') {
-				println('unsuppported declaration of struct')
-				skip_node(node, mut reader)!
-			} else {
-				println('unknown init_list_expr in var_decl_init_complex')
-				skip_node(node, mut reader)!
-			}
-		}
-		.integer_literal { // dimension of matrix
-			if !is_array {
-				println('unknown node in var_decl_init_complex')
-			}
-		}
-		else {
-			println('unknown var_decl_init_complex 2nd')
-		}
-	}
-
-	return var_decl
+	return rhs
 }
 
 fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
-	// println('processing var_decl node: ${node}')
+	count := node.get_child_count()
 
-	mut count := node.get_child_count()
-
-	mut lhs := nodes.LHS{}
-	mut var_decl := nodes.VarDecl{}
+	mut var_decl := var_decl_no_init(node)
 	match count {
-		0 { // sth like int a; char c;
-			var_decl = var_decl_no_init(node)
-		}
-		1 {
-			var_decl = var_decl_init_simple(node, mut reader)!
+		0 {} // sth like int a; char c;
+		1 {	// int g[6]; char s1[] = "hello"; struct N n;
+			is_arr := node.attributes['type'].contains('[')
+			is_struct := node.attributes['type'].contains('struct')
+
+			next_node := get_next(mut reader)!
+			if is_struct || (next_node.type != nodes.NodeName.string_literal && is_arr) {
+				return var_decl  // eg. int g[6]; not to get 6 as rhs
+			}
+
+			var_decl.value = handle_expr_rhs(next_node, mut reader)!
 		}
 		2 {
-			var_decl = var_decl_init_complex(node, mut reader)!
+			is_array := node.attributes['type'].contains('[')
+
+			mut next_node := get_next(mut reader)!
+			if next_node.type != nodes.NodeName.type_ref && next_node.type != nodes.NodeName.integer_literal {
+				println('unknown var_decl_init_complex 1st')
+			}
+
+			next_node = get_next(mut reader)!
+			if next_node.type == nodes.NodeName.integer_literal {
+				if is_array { // eg. int matrix[3][4]
+					return var_decl
+				}
+				println('unknown node in var_decl_init_complex')
+			}
+
+			if next_node.type == nodes.NodeName.init_list_expr {
+				var_decl.value = var_decl_init_list_expr(next_node, mut reader)!
+			} else {
+				var_decl.value = handle_expr_rhs(next_node, mut reader)!
+			}
 		}
-		else{
-			println('else')
+		else {
+			if node.attributes['type'].contains('[') {
+				for i := count; i > 0; i-- {
+					get_next(mut reader)!
+				}
+				return var_decl
+			}
+			println('unknown var decl')
 		}
 	}
 	return var_decl
@@ -887,8 +788,8 @@ fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.
 
 	ans := nodes.AssignNode {
 		lhs: lhs
-		rhs: rhs.value
-		op: '='
+		rhs: rhs
+		op: node.attributes['name']
 	}
 
 	return ans
@@ -923,17 +824,18 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			lhs = lhs_decl_ref_expr(node)
 		}
 		.member_ref_expr, .array_subscript_expr {
-			bin_op := binary_operator_non_assign(node, mut reader)! // binary_op
+			bin_op := binary_operator_non_assign(node, mut reader)!
 			lhs = nodes.LHS {
 				base: bin_op.expr
-				type: 'read from file'
+				type: 'complex'
 			}
 		}
 		.unary_operator { // only dereferenced pointer
 			println('dereferenced pointer not supported for lhs')
 		}
-		.paren_expr {
-			println('paren_expr not supported for lhs')
+		.paren_expr { // probably ok to ignore parenthesis
+			next_node := get_next(mut reader)!
+			lhs = handle_expr_lhs(next_node, mut reader)!
 		}
 		else {
 			println('unknown for lhs: ${node}')
@@ -956,46 +858,69 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 	mut rhs := nodes.RHS{}
 
 	match node.type {
-		.integer_literal, .floating_literal {
+		.integer_literal, .floating_literal, .string_literal {
 			rhs = nodes.RHS {
-				value: node.attributes['value']
-				type: node.type
+				value: node.attributes['value'] // getting 4.5f from here
+				type: node.attributes['type']
 			}
 		}
 		.unexposed_expr {
 			next_node := get_next(mut reader)!
-			if next_node.type == nodes.NodeName.decl_ref_expr {
-				rhs = nodes.RHS {
-					value: next_node.attributes['name']
-					type: next_node.type
+			match next_node.type {
+				.decl_ref_expr {
+					rhs = nodes.RHS {
+						value: next_node.attributes['name']
+						// type: next_node.type
+						type: node.attributes['type']
+					}
 				}
-			} else if next_node.type == nodes.NodeName.character_literal {
-				rhs = nodes.RHS {
-					value: next_node.attributes['value']
-					type: next_node.type
+				.character_literal, .floating_literal, .string_literal, .integer_literal {
+					rhs = nodes.RHS {
+						value: next_node.attributes['value']
+						type: next_node.attributes['type']
+					}
 				}
-			} else {
-				println('${next_node.type} not supported for rhs')
+				else {
+					println('${next_node.type} not supported for rhs')
+				}
 			}
 		}
-		.decl_ref_expr {
-			println('decl_ref_expr not supported for rhs')
+		.type_ref, .decl_ref_expr { // eg. struct N n; int[n];
+			println('decl_ref_expr or type_ref') // same info as above line, not needed?
 		}
-		.member_ref_expr, .array_subscript_expr, .binary_operator {
+		.member_ref_expr, .array_subscript_expr {
 			bin_op := binary_operator_non_assign(node, mut reader)!
 			rhs = nodes.RHS {
 				value: bin_op.expr
-				type: nodes.NodeName.default
+
+				type: nodes.NodeName.default.str()
 			}
 		}
-		.unary_operator { // only dereferenced pointer
-			println('dereferenced pointer not supported for case stmt rhs')
+		.binary_operator {
+			if node.attributes['name'] == '=' {
+				assign_node := binary_operator_assign(node, mut reader)!
+				generator.assign(assign_node)
+				rhs = assign_node.rhs
+			} else {
+				bin_op := binary_operator_non_assign(node, mut reader)!
+				rhs = nodes.RHS {
+					value: bin_op.expr
+				}
+			}
+			rhs.type = 'complex'
 		}
-		.paren_expr {
-			println('paren_expr not supported for case stmt rhs')
+		.unary_operator { // a = -6; dereferenced pointer not covered
+			next_node := get_next(mut reader)!
+			rhs = handle_expr_rhs(next_node, mut reader)!
+			rhs.value = '-${rhs.value}'
+		}
+		.paren_expr { // this should be ok
+			next_node := get_next(mut reader)!
+			rhs = handle_expr_rhs(next_node, mut reader)!
+			rhs.value = '(${rhs.value})'
 		}
 		else {
-			println('unknown for case stmt rhs: ${node}')
+			println('unknown rhs node: ${node}')
 		}
 	}
 	return rhs
@@ -1044,7 +969,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/control_flow.c'
+	file_name := '../examples/c_input/decl.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')

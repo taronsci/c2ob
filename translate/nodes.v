@@ -79,8 +79,7 @@ pub struct VarDecl {
 pub:
 	lhs LHS
 pub mut:
-	value ?string
-	literal_type ?string
+	value ?RHS
 }
 
 pub struct UnaryOp {
@@ -115,35 +114,20 @@ pub mut:
 pub struct AssignNode {
 pub mut:
 	lhs LHS
-	rhs string
+	rhs RHS
 	op string
-}
-
-pub enum AccessKind {
-	member
-	subscript
-	dereference
 }
 
 pub struct LHS {
 pub:
 	base string
-	type string // eg. int
-	// lhs_kind NodeName
-pub mut:
-	kind []Access
+	type string
 }
 
-pub struct Access {
-pub:
-	kind AccessKind
-	value string
-}
-
-pub struct RHS { //temporary
+pub struct RHS {
 pub mut:
 	value string
-	type NodeName
+	type string
 }
 
 pub struct FuncNode {
@@ -172,7 +156,6 @@ pub:
 	name string
 pub mut:
 	value ?string
-	// type ?NodeName
 }
 
 pub struct StructNode {
