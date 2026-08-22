@@ -66,8 +66,8 @@ pub enum NodeName {
 	do_stmt
 
 	parm_decl
-	// 2 + children under VarDecl
-	// call_expr
+
+	call_expr
 	init_list_expr
 	conditional_operator
 	array_subscript_expr
@@ -78,7 +78,7 @@ pub struct VarDecl {
 pub:
 	lhs LHS
 pub mut:
-	value ?Assign // RHS
+	value ?RHS
 }
 
 pub struct UnaryOp {
@@ -113,7 +113,7 @@ pub mut:
 pub struct AssignNode {
 pub mut:
 	lhs LHS
-	rhs Assign
+	rhs RHS
 	op string
 }
 
@@ -123,7 +123,7 @@ pub:
 	type string
 }
 
-pub struct RHS {
+pub struct SimpleRHS {
 pub mut:
 	value string
 	type string
@@ -183,5 +183,28 @@ pub:
 	result_false RHS
 }
 
-pub type Cond = BinaryOp | RHS
-pub type Assign = RHS | Conditional //rename to RHS = RHSSimple | RHSComplex
+pub type Cond = BinaryOp | SimpleRHS
+pub type RHS = SimpleRHS | Conditional | FuncCall | InitArrayNode
+
+pub struct FuncCall {
+pub:
+	name string
+pub mut:
+	params []CallParam
+	// return type? for when assigned to different type
+}
+
+pub struct CallParam {
+pub mut:
+	name string
+	actual_type string
+	expected_type string
+	// conversion type that happened? Real node hidden under Unexposed expr
+}
+
+pub struct InitArrayNode {
+pub mut:
+	values []Initializer
+}
+
+pub type Initializer = RHS | InitArrayNode

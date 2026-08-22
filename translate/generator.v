@@ -2,13 +2,8 @@ module generator
 
 import nodes
 
-pub struct OberonGenerator {}
 
-interface Generator {
-	generate()
-}
-
-pub fn (g OberonGenerator) generate(node nodes.FuncNode) {
+pub fn function_decl(node nodes.FuncNode) {
 	mut str := '('
 	for param in node.params {
 		str = '${str}${param.name} : ${param.type}; '
@@ -19,6 +14,10 @@ pub fn (g OberonGenerator) generate(node nodes.FuncNode) {
 	str = '${str})'
 
 	println('PROCEDURE ${node.name} ${str} : ${node.return}')
+}
+
+pub fn func_call(node nodes.FuncCall) {
+	println('calling function ${node}')
 }
 
 pub fn var_decl(node nodes.VarDecl) {
