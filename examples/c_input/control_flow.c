@@ -33,6 +33,8 @@ int main(void)
         case BLUE:
             total += 3;
             break;
+        default:
+            total--;
     }
 
     int b = 0;
