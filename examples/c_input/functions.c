@@ -3,7 +3,7 @@ int square(int x) {
 }
 
 void doSth(char a, int b) {
-    int g = b == 5 ? 7 : 6;
+    char g = b == 5 ? 7 : 6;
     // int h = square(4) ? 4 : 1;
     int l = a ? 7 : 6;
     l = 3 ? 2 : 10;
@@ -19,7 +19,19 @@ int main(void) {
     int c = square(b);
     int d = square(10);
 
+    char e = 'b';
+    int f = add(e, 4);
+    int g = add('b', 4);
+
+    char h = square(9);
+    int i = 't';
+
     doSth('a', 5);
+    doSth(48, 3);
+
+    h = square(9);
+
+    int j[3] = {0, 'p', square(8)};
 
     return 0;
 }

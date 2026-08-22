@@ -12,14 +12,15 @@ FunctionDecl name=`doSth` return=`void` args=`[char,int]` children=`3`
   ParmDecl name=`b` type=`int` children=`0`
   CompoundStmt children=`4`
     DeclStmt children=`1`
-      VarDecl name=`g` type=`int` children=`1`
-        ConditionalOperator type=`int` children=`3`
-          BinaryOperator name=`==` offsets=`81-87` children=`2`
-            UnexposedExpr name=`b` type=`int` children=`1`
-              DeclRefExpr name=`b` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`5` children=`0`
-          IntegerLiteral type=`int` value=`7` children=`0`
-          IntegerLiteral type=`int` value=`6` children=`0`
+      VarDecl name=`g` type=`char` children=`1`
+        UnexposedExpr type=`char` children=`1`
+          ConditionalOperator type=`int` children=`3`
+            BinaryOperator name=`==` offsets=`82-88` children=`2`
+              UnexposedExpr name=`b` type=`int` children=`1`
+                DeclRefExpr name=`b` type=`int` children=`0`
+              IntegerLiteral type=`int` value=`5` children=`0`
+            IntegerLiteral type=`int` value=`7` children=`0`
+            IntegerLiteral type=`int` value=`6` children=`0`
     DeclStmt children=`1`
       VarDecl name=`l` type=`int` children=`1`
         ConditionalOperator type=`int` children=`3`
@@ -28,7 +29,7 @@ FunctionDecl name=`doSth` return=`void` args=`[char,int]` children=`3`
               DeclRefExpr name=`a` type=`char` children=`0`
           IntegerLiteral type=`int` value=`7` children=`0`
           IntegerLiteral type=`int` value=`6` children=`0`
-    BinaryOperator name=`=` offsets=`158-172` children=`2`
+    BinaryOperator name=`=` offsets=`159-173` children=`2`
       DeclRefExpr name=`l` type=`int` children=`0`
       ConditionalOperator type=`int` children=`3`
         IntegerLiteral type=`int` value=`3` children=`0`
@@ -37,7 +38,7 @@ FunctionDecl name=`doSth` return=`void` args=`[char,int]` children=`3`
     DeclStmt children=`1`
       VarDecl name=`v` type=`char` children=`1`
         UnexposedExpr type=`char` children=`1`
-          BinaryOperator name=`+` offsets=`226-231` children=`2`
+          BinaryOperator name=`+` offsets=`227-232` children=`2`
             UnexposedExpr name=`a` type=`int` children=`1`
               UnexposedExpr name=`a` type=`char` children=`1`
                 DeclRefExpr name=`a` type=`char` children=`0`
@@ -46,7 +47,7 @@ FunctionDecl name=`add` return=`int` args=`[int,int]` children=`2`
   ParmDecl name=`a` type=`int` children=`0`
   ParmDecl name=`b` type=`int` children=`0`
 FunctionDecl name=`main` return=`int` args=`[]` children=`1`
-  CompoundStmt children=`6`
+  CompoundStmt children=`14`
     DeclStmt children=`1`
       VarDecl name=`a` type=`int` children=`1`
         IntegerLiteral type=`int` value=`5` children=`0`
@@ -71,12 +72,65 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
           UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
             DeclRefExpr name=`square` type=`int (int)` children=`0`
           IntegerLiteral type=`int` value=`10` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`e` type=`char` children=`1`
+        UnexposedExpr type=`char` children=`1`
+          CharacterLiteral type=`int` value=`'b'` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`f` type=`int` children=`1`
+        CallExpr name=`add` type=`int` children=`3`
+          UnexposedExpr name=`add` type=`int (*)(int, int)` children=`1`
+            DeclRefExpr name=`add` type=`int (int, int)` children=`0`
+          UnexposedExpr name=`e` type=`int` children=`1`
+            UnexposedExpr name=`e` type=`char` children=`1`
+              DeclRefExpr name=`e` type=`char` children=`0`
+          IntegerLiteral type=`int` value=`4` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`g` type=`int` children=`1`
+        CallExpr name=`add` type=`int` children=`3`
+          UnexposedExpr name=`add` type=`int (*)(int, int)` children=`1`
+            DeclRefExpr name=`add` type=`int (int, int)` children=`0`
+          CharacterLiteral type=`int` value=`'b'` children=`0`
+          IntegerLiteral type=`int` value=`4` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`h` type=`char` children=`1`
+        UnexposedExpr name=`square` type=`char` children=`1`
+          CallExpr name=`square` type=`int` children=`2`
+            UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
+              DeclRefExpr name=`square` type=`int (int)` children=`0`
+            IntegerLiteral type=`int` value=`9` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`i` type=`int` children=`1`
+        CharacterLiteral type=`int` value=`'t'` children=`0`
     CallExpr name=`doSth` type=`void` children=`3`
       UnexposedExpr name=`doSth` type=`void (*)(char, int)` children=`1`
         DeclRefExpr name=`doSth` type=`void (char, int)` children=`0`
       UnexposedExpr type=`char` children=`1`
         CharacterLiteral type=`int` value=`'a'` children=`0`
       IntegerLiteral type=`int` value=`5` children=`0`
+    CallExpr name=`doSth` type=`void` children=`3`
+      UnexposedExpr name=`doSth` type=`void (*)(char, int)` children=`1`
+        DeclRefExpr name=`doSth` type=`void (char, int)` children=`0`
+      UnexposedExpr type=`char` children=`1`
+        IntegerLiteral type=`int` value=`48` children=`0`
+      IntegerLiteral type=`int` value=`3` children=`0`
+    BinaryOperator name=`=` offsets=`515-528` children=`2`
+      DeclRefExpr name=`h` type=`char` children=`0`
+      UnexposedExpr name=`square` type=`char` children=`1`
+        CallExpr name=`square` type=`int` children=`2`
+          UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
+            DeclRefExpr name=`square` type=`int (int)` children=`0`
+          IntegerLiteral type=`int` value=`9` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`j` type=`int[3]` children=`2`
+        IntegerLiteral type=`int` value=`3` children=`0`
+        InitListExpr type=`int[3]` children=`3`
+          IntegerLiteral type=`int` value=`0` children=`0`
+          CharacterLiteral type=`int` value=`'p'` children=`0`
+          CallExpr name=`square` type=`int` children=`2`
+            UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
+              DeclRefExpr name=`square` type=`int (int)` children=`0`
+            IntegerLiteral type=`int` value=`8` children=`0`
     ReturnStmt children=`1`
       IntegerLiteral type=`int` value=`0` children=`0`
 FunctionDecl name=`add` return=`int` args=`[int,int]` children=`3`
@@ -85,7 +139,7 @@ FunctionDecl name=`add` return=`int` args=`[int,int]` children=`3`
   CompoundStmt children=`2`
     DeclStmt children=`1`
       VarDecl name=`c` type=`int` children=`1`
-        BinaryOperator name=`+` offsets=`436-441` children=`2`
+        BinaryOperator name=`+` offsets=`621-626` children=`2`
           UnexposedExpr name=`a` type=`int` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
           UnexposedExpr name=`b` type=`int` children=`1`
