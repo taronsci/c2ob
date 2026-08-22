@@ -2,7 +2,13 @@ module generator
 
 import nodes
 
-pub fn function_decl(node nodes.FuncNode) {
+pub struct OberonGenerator {}
+
+interface Generator {
+	generate()
+}
+
+pub fn (g OberonGenerator) generate(node nodes.FuncNode) {
 	mut str := '('
 	for param in node.params {
 		str = '${str}${param.name} : ${param.type}; '
@@ -33,6 +39,7 @@ pub fn for_stmt(vars []nodes.VarDecl, unary_op nodes.UnaryOp) {
 	println('FOR ${init_var.lhs.base} := ${init_val} TO ... BY ... DO')
 }
 
+//probably don't need this by itself
 pub fn expr(node nodes.BinaryOp) {
 	println('generating expression. To be read from:\n ${node}')
 }

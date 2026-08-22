@@ -69,7 +69,7 @@ pub enum NodeName {
 	// 2 + children under VarDecl
 	// call_expr
 	init_list_expr
-	// conditional_operator
+	conditional_operator
 	array_subscript_expr
 	member_ref_expr
 }
@@ -78,7 +78,7 @@ pub struct VarDecl {
 pub:
 	lhs LHS
 pub mut:
-	value ?RHS
+	value ?Assign // RHS
 }
 
 pub struct UnaryOp {
@@ -113,7 +113,7 @@ pub mut:
 pub struct AssignNode {
 pub mut:
 	lhs LHS
-	rhs RHS
+	rhs Assign
 	op string
 }
 
@@ -175,3 +175,13 @@ pub:
 	name string
 	type string
 }
+
+pub struct Conditional {
+pub:
+	condition Cond
+	result_true RHS
+	result_false RHS
+}
+
+pub type Cond = BinaryOp | RHS
+pub type Assign = RHS | Conditional //rename to RHS = RHSSimple | RHSComplex

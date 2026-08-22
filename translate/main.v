@@ -50,11 +50,12 @@ const mp := {
 	// 2 + children under VarDecl
 	// CallExpr
 	'InitListExpr' : nodes.NodeName.init_list_expr
-	// ConditionalOperator
+	'ConditionalOperator' : nodes.NodeName.conditional_operator
 	'ArraySubscriptExpr' : nodes.NodeName.array_subscript_expr
 	'MemberRefExpr' : nodes.NodeName.member_ref_expr
 }
 
+const g = generator.OberonGenerator{}
 
 fn main() {
 	// if os.args.len < 2 {
@@ -63,7 +64,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/decl.txt'
+	file_name := '../examples/c_ast/functions.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -392,7 +393,7 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) ! {
 	}
 
 	func_node.params = params
-	generator.function_decl(func_node)
+	g.generate(func_node) // generator.function_decl(func_node)
 
 	if exists_body {
 		next_node := get_next(mut reader)!
@@ -741,7 +742,13 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 				return var_decl  // eg. int g[6]; not to get 6 as rhs
 			}
 
-			var_decl.value = handle_expr_rhs(next_node, mut reader)!
+			if next_node.type == nodes.NodeName.conditional_operator {
+				cond := handle_conditional_operator(next_node, mut reader)!
+				var_decl.value = cond
+			} else {
+				 rhs := handle_expr_rhs(next_node, mut reader)!
+				var_decl.value = rhs
+			}
 		}
 		2 {
 			is_array := node.attributes['type'].contains('[')
@@ -783,11 +790,18 @@ fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.
 	lhs := handle_expr_lhs(next_node, mut reader)!
 
 	next_node = get_next(mut reader)!
-	rhs := handle_expr_rhs(next_node, mut reader)!
+	mut assign := nodes.Assign{}
+	if next_node.type == nodes.NodeName.conditional_operator {
+		cond := handle_conditional_operator(next_node, mut reader)!
+		assign = cond
+	} else {
+		rhs := handle_expr_rhs(next_node, mut reader)!
+		assign = rhs
+	}
 
 	ans := nodes.AssignNode {
 		lhs: lhs
-		rhs: rhs
+		rhs: assign
 		op: node.attributes['name']
 	}
 
@@ -863,7 +877,7 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 				type: node.attributes['type']
 			}
 		}
-		.unexposed_expr {
+		.unexposed_expr { // this is most likely means an implicit cast
 			mut next_node := get_next(mut reader)!
 			match next_node.type {
 				.decl_ref_expr {
@@ -883,6 +897,10 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 					next_node = get_next(mut reader)!
 					rhs = handle_expr_rhs(next_node, mut reader)!
 				}
+				.binary_operator {
+					println('there is an implicit cast here')
+					rhs = handle_expr_rhs(next_node, mut reader)!
+				}
 				else {
 					println('${next_node.type} not supported for rhs')
 				}
@@ -898,7 +916,6 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			bin_op := binary_operator_non_assign(node, mut reader)!
 			rhs = nodes.RHS {
 				value: bin_op.expr
-
 				type: nodes.NodeName.default.str()
 			}
 		}
@@ -906,7 +923,10 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			if node.attributes['name'] == '=' {
 				assign_node := binary_operator_assign(node, mut reader)!
 				generator.assign(assign_node)
-				rhs = assign_node.rhs
+				if assign_node.rhs !is nodes.RHS {
+					println('unknown operation: rhs has unknown binary op')
+				}
+				rhs = assign_node.rhs as nodes.RHS
 			} else {
 				bin_op := binary_operator_non_assign(node, mut reader)!
 				rhs = nodes.RHS {
@@ -934,6 +954,61 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		}
 	}
 	return rhs
+}
+
+fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.Conditional {
+	println('handling conditional op')
+	count := node.get_child_count()
+	assert count == 3, 'conditional op does not have 3 children'
+
+	mut next_node := get_next(mut reader)! 	// can be parenthesis then conditional op
+
+	mut cond := nodes.Cond{}
+	match next_node.type {
+		.binary_operator {
+			if next_node.attributes['name'] == '=' {
+				println('pointless')
+			}
+			bin_op := binary_operator_non_assign(next_node, mut reader)!
+			cond = nodes.Cond(bin_op)
+		}
+		.paren_expr {
+			println('please refactor..')
+			skip_node(next_node, mut reader)!
+			next_node = get_next(mut reader)!
+
+			skip_node(next_node, mut reader)!
+			next_node = get_next(mut reader)!
+
+			skip_node(next_node, mut reader)!
+			return nodes.Conditional{}
+		}
+		else {
+			rhs := handle_expr_rhs(next_node, mut reader)! as nodes.RHS
+			cond = nodes.Cond(rhs)
+		}
+	}
+	println('cond is ${cond}')
+
+	next_node = get_next(mut reader)!
+
+	// print('IF')
+	// print('${rhs.value} THEN')
+	rhs_true := handle_expr_rhs(next_node, mut reader)! as nodes.RHS
+	// print('${rhs_true.value} THEN')
+
+	next_node = get_next(mut reader)!
+
+	rhs_false := handle_expr_rhs(next_node, mut reader)! as nodes.RHS
+	// print('${rhs_false.value} THEN')
+
+	conditional := nodes.Conditional {
+		condition: cond
+		result_true: rhs_true
+		result_false: rhs_false
+	}
+
+	return conditional
 }
 
 fn get_node_info(line string) nodes.Node {
@@ -979,7 +1054,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/decl.c'
+	file_name := '../examples/c_input/functions.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
