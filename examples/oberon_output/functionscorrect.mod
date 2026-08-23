@@ -7,6 +7,9 @@ VAR
     e : CHAR;
     f : INTEGER;
     g : INTEGER;
+    h : CHAR;
+    i : INTEGER;
+    j : ARRAY 3 OF INTEGER;
 
 PROCEDURE add(a : INTEGER; b : INTEGER) : INTEGER;
 VAR
@@ -63,7 +66,16 @@ BEGIN
     f := add(ORD(e), 4);
     g := add(ORD('b'), 4);
 
+    h := CHR(square(9));
+    i := ORD('t');
+
     doSth('a', 5);
-    doSth(CHR(48), 3);
+    doSth(CHR(48), square(2));
+
+    h := CHR(square(9));
+
+    j[0] := 0;
+    j[1] := ORD('p');
+    j[2] := square(8);
 
 END functionscorrect.

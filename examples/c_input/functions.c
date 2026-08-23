@@ -27,7 +27,7 @@ int main(void) {
     int i = 't';
 
     doSth('a', 5);
-    doSth(48, 3);
+    doSth(48, square(2));
 
     h = square(9);
 

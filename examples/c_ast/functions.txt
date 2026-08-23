@@ -113,8 +113,11 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         DeclRefExpr name=`doSth` type=`void (char, int)` children=`0`
       UnexposedExpr type=`char` children=`1`
         IntegerLiteral type=`int` value=`48` children=`0`
-      IntegerLiteral type=`int` value=`3` children=`0`
-    BinaryOperator name=`=` offsets=`515-528` children=`2`
+      CallExpr name=`square` type=`int` children=`2`
+        UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
+          DeclRefExpr name=`square` type=`int (int)` children=`0`
+        IntegerLiteral type=`int` value=`2` children=`0`
+    BinaryOperator name=`=` offsets=`523-536` children=`2`
       DeclRefExpr name=`h` type=`char` children=`0`
       UnexposedExpr name=`square` type=`char` children=`1`
         CallExpr name=`square` type=`int` children=`2`
@@ -139,7 +142,7 @@ FunctionDecl name=`add` return=`int` args=`[int,int]` children=`3`
   CompoundStmt children=`2`
     DeclStmt children=`1`
       VarDecl name=`c` type=`int` children=`1`
-        BinaryOperator name=`+` offsets=`621-626` children=`2`
+        BinaryOperator name=`+` offsets=`629-634` children=`2`
           UnexposedExpr name=`a` type=`int` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
           UnexposedExpr name=`b` type=`int` children=`1`
