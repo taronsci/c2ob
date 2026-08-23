@@ -21,6 +21,10 @@ END add;
 
 PROCEDURE square(x : INTEGER) : INTEGER;
 BEGIN
+    IF x = 0 THEN
+        RETURN x;
+    END;
+
     RETURN x * x;
 END square;
 
