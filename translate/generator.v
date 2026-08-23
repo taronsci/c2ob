@@ -74,3 +74,7 @@ pub fn repeat() {
 pub fn until(node nodes.BinaryOp) {
 	println('UNTIL ~(${node.expr});')
 }
+
+pub fn return(node nodes.ReturnNode) {
+	println('RETURN ${node}')
+}
