@@ -205,18 +205,27 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 	mut next_node := get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.unexposed_expr
 
-	// I could get info about param expected types here
 	next_node = get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.decl_ref_expr
 
+	return_type := next_node.attributes['type'].all_before('(').trim(' ')
+
+	mut param_type_list := next_node.attributes['type'].find_between('(', ')').split(',')
+	for mut str in param_type_list {
+		str = str.trim(' ')
+	}
+	assert param_type_list.len == count - 1, 'function parameters error'
+
 	mut call := nodes.FuncCall {
 		name: next_node.attributes['name']
+		return_type: return_type
 	}
 
 	mut params := []nodes.CallParam{}
-	for i := count; i > 1; i-- {
+	for i := 0; i < count - 1; i++ {
 		next_node = get_next(mut reader)!
-		call_param := get_call_param(next_node, mut reader)!
+		mut call_param := get_call_param(next_node, mut reader)!
+		call_param.expected_type = param_type_list[i]
 		params << call_param
 	}
 
@@ -226,32 +235,14 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 }
 
 fn get_call_param(node nodes.Node, mut reader io.BufferedReader) !nodes.CallParam {
-	mut rhs := nodes.SimpleRHS{}
-
-	mut expected_type := ' '
-	match node.type {
-		.unexposed_expr { // actual and expected types probably differ
-			expected_type = node.attributes['type']
-
-			next_node := get_next(mut reader)!
-			rhs = handle_expr_rhs_simple(next_node, mut reader)!
-		}
-		else {
-			rhs = handle_expr_rhs_simple(node, mut reader)!
-			expected_type = rhs.type
-		}
+	mut next_node := node
+	if node.type == nodes.NodeName.unexposed_expr {
+		next_node = get_next(mut reader)!
 	}
+	rhs := handle_expr_rhs(next_node, mut reader)!
 
-	mut param := nodes.CallParam {
-		name: rhs.value
-		actual_type: rhs.type
-		expected_type: expected_type
-	}
-
-	// char represented as type = int, but has character literal
-	// maybe i can change in handle_rhs method
-	if rhs.value.contains('\'') {
-		param.actual_type = 'char'
+	param := nodes.CallParam {
+		argument: rhs
 	}
 
 	return param

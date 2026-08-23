@@ -189,15 +189,14 @@ pub type RHS = SimpleRHS | Conditional | FuncCall | InitArrayNode
 pub struct FuncCall {
 pub:
 	name string
+	return_type string
 pub mut:
 	params []CallParam
-	// return type? for when assigned to different type
 }
 
 pub struct CallParam {
 pub mut:
-	name string
-	actual_type string
+	argument RHS
 	expected_type string
 	// conversion type that happened? Real node hidden under Unexposed expr
 }
