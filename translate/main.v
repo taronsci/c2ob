@@ -33,6 +33,7 @@ const mp := {
 	'SwitchStmt': nodes.NodeName.switch_stmt
 	'CaseStmt': nodes.NodeName.case_stmt
 	'BreakStmt': nodes.NodeName.break_stmt
+	'DefaultStmt' : nodes.NodeName.default_stmt
 	'CompoundAssignOperator': nodes.NodeName.compound_assign_operator
 
 	'EnumDecl': nodes.NodeName.enum_decl
@@ -65,7 +66,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/functions.txt'
+	file_name := '../examples/c_ast/control_flow.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -128,29 +129,30 @@ fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !b
 }
 
 fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
+	// mut generated_code := ''
 	match node.type {
 		.function_decl {
 			handle_function_decl(node, mut reader)!
 		}
-		.compound_stmt {
+		.compound_stmt { //todo
 			generator.compound_stmt_start() // this is probably not correct
-			handle_compound_stmt(node, mut reader, ctx)!
+			handle_compound_stmt(node, mut reader, ctx)! //need to return all stmts here
 		}
 		.decl_stmt {
-			handle_decl_stmt(node, mut reader)!
+			vars := handle_decl_stmt(node, mut reader)!
+			for var in vars {
+				generator.var_decl(var)
+			}
 		}
-		.for_stmt {
+		.for_stmt { //todo
 			handle_for_stmt(node, mut reader, ctx)!
 		}
-		.if_stmt {
+		.if_stmt {	//todo
 			handle_if_stmt(node, mut reader, ctx)!
 		}
 		.switch_stmt {
 			handle_switch_stmt(node, mut reader, ctx)!
 		}
-		// .case_stmt {
-		// 	handle_case_stmt(node, mut reader, ctx)!
-		// }
 		.enum_decl {
 			enm := handle_enum_decl(node, mut reader)!
 			generator.enm(enm)
@@ -167,7 +169,7 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
 			// handle_break_stmt(node, mut reader)
 		}
 		.unary_operator {
-			unary_op := get_unary(node, mut reader)!
+			unary_op := handle_unary_operator(node, mut reader)!
 			generator.unary(unary_op)
 		}
 		.compound_assign_operator {
@@ -184,10 +186,10 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
 				generator.assign(assign_node)
 			}
 		}
-		.while_stmt {
+		.while_stmt {// todo
 			handle_while_stmt(node, mut reader, ctx)!
 		}
-		.do_stmt {
+		.do_stmt {	// todo
 			handle_do_stmt(node, mut reader, ctx)!
 		}
 		.call_expr {
@@ -529,29 +531,13 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! 
 fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
 	println('reached switch stmt')
   	mut count := node.get_child_count()
-   	if count != 2 {
-   		println('not a typical switch. Has ${count} children')
-    }
-    mut next_node := get_next(mut reader)!
-    for next_node.type == nodes.NodeName.unexposed_expr {
-   		next_node = get_next(mut reader)!
-    }
+   	assert count == 2, 'not a typical switch. Has ${count} children'
 
-    mut contr_expr := ' '
-    if next_node.type == nodes.NodeName.binary_operator {
-    	if next_node.attributes['name'] == '=' {
-     		println('WARNING: switch stmt has = in controlling_expr')
-     	}
-		mut expr := binary_operator_non_assign(next_node, mut reader)!
-		contr_expr = expr.expr
-	} else if next_node.type == nodes.NodeName.decl_ref_expr {
-		contr_expr = next_node.attributes['name']
-	} else {
-		println('unknown switch controlling_expr')
-	}
+    mut next_node := get_next(mut reader)!
+   	rhs := handle_expr_rhs(next_node, mut reader)!
 
 	mut switch_node := nodes.SwitchNode {
-		controlling_expr: contr_expr
+		controlling_expr: rhs
 	}
 	println('CASE ${switch_node.controlling_expr} OF')
 
@@ -564,22 +550,30 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context
 
 	mut cur_case_node := nodes.CaseNode{}
 	mut first := true
+	/*
+		the plan is that every call to handle_node will return a list of lines that were generated
+		during its execution.
+	*/
 	for !stack.is_empty() { // this is for compound_stmt
 		next_node = get_next(mut reader)!
 
-		if next_node.type == nodes.NodeName.case_stmt {
-			if !first {
-				switch_node.cases << cur_case_node
-				println('|')
-			}
-			first = false
+		match next_node.type {
+			.case_stmt {
+				if !first {
+					switch_node.cases << cur_case_node
+					println('|')
+				}
+				first = false
 
-			cur_case_node = handle_case_stmt(next_node, mut reader, ctx)!
-		} else if next_node.type == nodes.NodeName.break_stmt {
-			println('exists break') // should handle brakes not being there
-		} else {
-			println('handling switch node')
-			handle_node(next_node, mut reader, ctx)!
+				cur_case_node = handle_case_stmt(next_node, mut reader, ctx)!
+			}
+			.break_stmt {
+				println('exists break') // should handle brakes not being there
+			}
+			else {
+				println('handling switch node')
+				handle_node(next_node, mut reader, ctx)!
+			}
 		}
 
 		nested_stmt(0, mut stack)!
@@ -591,29 +585,17 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context
 
 fn handle_case_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) !nodes.CaseNode {
 	println('case stmt')
-	if node.get_child_count() != 2 {
-		println('case stmt with ${node.attributes['children']} childern. Expected 2.')
-	}
+	assert node.get_child_count() == 2, 'case stmt with ${node.attributes['children']} childern. Expected 2.'
 
 	mut next_node := get_next(mut reader)!
-	assert next_node.type == nodes.NodeName.unexposed_expr
-
-	next_node = get_next(mut reader)!
-	mut case := ' '
-	if next_node.type == nodes.NodeName.binary_operator {
-		assert next_node.attributes['name'] != '=', 'if stmt has = in condition'
-		mut expr := binary_operator_non_assign(next_node, mut reader)!
-		case = expr.expr
-	} else if next_node.type == nodes.NodeName.decl_ref_expr {
-		case = next_node.attributes['name']
-	} else {
-		println('unknown case case')
+	if next_node.type == nodes.NodeName.unexposed_expr {
+		next_node = get_next(mut reader)!
 	}
+	simple_rhs := handle_expr_rhs_simple(next_node, mut reader)!
 
 	ans := nodes.CaseNode {
-		case: case
+		case: simple_rhs
 	}
-	println('${ans.case}:')
 
 	next_node = get_next(mut reader)!
 	println('2nd child of case node is ${next_node.type}')
@@ -645,6 +627,9 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) !
 		generator.assign(expr) // this should be given to for
 	} else if next_node.type == nodes.NodeName.decl_stmt{
 		vars = handle_decl_stmt(next_node, mut reader)!
+		for var in vars { //should be removed later
+			generator.var_decl(var)
+		}
 	} else {
 		println('error in for stmt init: only decl_stmt is supported')
 	}
@@ -681,7 +666,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) !
 		println('error in for stmt update: only unary_operator is supported')
 	}
 
-	unary_op := get_unary(next_node, mut reader)!
+	unary_op := handle_unary_operator(next_node, mut reader)!
 
 	for_started = nested_stmt(0, mut for_stmt_stack)!
 	assert for_stmt_stack.peek()! == 1
@@ -715,21 +700,33 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) !
 	generator.compound_stmt_end(';')
 }
 
-fn get_unary(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
+fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
 	println('getting unary op from node ${node}')
-	oper := node.attributes['op'] // this should be ++ or -- in case of for stmt
+	oper := node.attributes['op']
 	pos := node.attributes['pos']
 
-	next_node := get_next(mut reader)!
-	if next_node.type != nodes.NodeName.decl_ref_expr {
-		println('error is get_unary')
-	}
+	mut op := nodes.UnaryOp {}
 
-	op := nodes.UnaryOp {
-		variable: next_node.attributes['name']
-		operation: oper // this should be ++ or -- in case of for stmt
-		position: pos
-	}// i could check here whether the operation is being done on an appropriate type.
+	next_node := get_next(mut reader)!
+	match next_node.type {
+		.decl_ref_expr {
+			op = nodes.UnaryOp {
+				variable: next_node.attributes['name']
+				operation: oper
+				position: pos
+			}
+		}
+		.integer_literal {
+			op = nodes.UnaryOp {
+				variable: next_node.attributes['value']
+				operation: '-'
+				position: 'pre'
+			}
+		}
+		else {
+			println('unknown Unary op')
+		}
+	}
 
 	return op
 }
@@ -745,7 +742,6 @@ fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) ![]nodes.VarD
 		match next_node.type {
 			.var_decl {
 				var := var_decl(next_node, mut reader)!
-				generator.var_decl(var)
 				vars << var
 			}
 			else {
@@ -899,6 +895,9 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		}
 		.unexposed_expr {
 			rhs = handle_unexposed(node, mut reader)!
+		}
+		.unary_operator {
+			rhs = handle_unary_operator(node, mut reader)!
 		}
 		.init_list_expr {
 			rhs = var_decl_init_list_expr(node, mut reader)!
@@ -1056,7 +1055,7 @@ fn handle_expr_rhs_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.
 			}
 			rhs.type = 'complex'
 		}
-		.unary_operator { // a = -6; dereferenced pointer not covered
+		.unary_operator { // a = -6; dereferenced pointer not covered; int g = j++ is covered elsewhere
 			next_node := get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 			rhs.value = '-${rhs.value}'
@@ -1175,7 +1174,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/functions.c'
+	file_name := '../examples/c_input/control_flow.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')

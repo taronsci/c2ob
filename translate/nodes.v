@@ -51,6 +51,7 @@ pub enum NodeName {
 
 	if_stmt
 	switch_stmt
+	default_stmt
 	case_stmt
 	break_stmt
 	compound_assign_operator
@@ -98,15 +99,15 @@ pub mut:
 
 pub struct SwitchNode {
 pub:
-	controlling_expr string
+	controlling_expr RHS //was string
 pub mut:
 	cases []CaseNode
 }
 
 pub struct CaseNode {
 pub mut:
-	case string
-	// expressions
+	case SimpleRHS
+	expressions []string
 	break bool
 }
 
@@ -184,7 +185,7 @@ pub:
 }
 
 pub type Cond = BinaryOp | SimpleRHS
-pub type RHS = SimpleRHS | Conditional | FuncCall | InitArrayNode
+pub type RHS = SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
 
 pub struct FuncCall {
 pub:
