@@ -1,4 +1,4 @@
-MODULE controlflow;
+MODULE controlflowcorrect;
 CONST (* should enum be done like this? *)
     RED = 0;
     GREEN = 1;
@@ -35,6 +35,22 @@ BEGIN
     |   BLUE:
             total := total + 3;
     ELSE
+        DEC(total, 1);
+    END;
+
+    CASE i OF
+        0:
+            INC(i, 2);
+            INC(j, 1);
+            INC(i, 1);
+            j := j * 2;
+    |   1:
+            INC(i, 1);
+            j := j * 2;
+    |   2:
+            INC(i, 3);
+    ELSE
+        DEC(i, 1);
     END;
 
     b := 0;
@@ -50,6 +66,7 @@ BEGIN
         a := i;
     UNTIL ~(b < 10);
 
+    (*
     FOR i := 5 TO 9 DO
         IF i MOD 5 = 0 THEN
             (* CONTINUE; *)
@@ -61,6 +78,7 @@ BEGIN
 
         INC(b, 1);
     END;
+    *)
 
 
-END controlflow.
+END controlflowcorrect.

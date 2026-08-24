@@ -37,6 +37,26 @@ int main(void)
             total--;
     }
 
+    char f = 'f';
+    switch (f) {
+        case 0:
+            i += 2;
+            j++;
+        case 'f': {
+            int h = 8;
+            i += 1;
+            j*=2;
+        }
+        break;
+        case -2: {
+            total = j++;
+            i += 3;
+            break;
+        }
+        default:
+            i--;
+    }
+
     int b = 0;
     while(b < 5) {
         i++;
