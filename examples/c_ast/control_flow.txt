@@ -24,10 +24,18 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
     DeclStmt children=`1`
       VarDecl name=`i` type=`int` children=`0`
     ForStmt children=`4`
-      BinaryOperator name=`=` offsets=`164-169` children=`2`
-        DeclRefExpr name=`i` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
-      BinaryOperator name=`<` offsets=`171-176` children=`2`
+      BinaryOperator name=`,` offsets=`164-187` children=`2`
+        BinaryOperator name=`,` offsets=`164-176` children=`2`
+          BinaryOperator name=`=` offsets=`164-169` children=`2`
+            DeclRefExpr name=`i` type=`int` children=`0`
+            IntegerLiteral type=`int` value=`0` children=`0`
+          BinaryOperator name=`=` offsets=`171-176` children=`2`
+            DeclRefExpr name=`j` type=`int` children=`0`
+            IntegerLiteral type=`int` value=`5` children=`0`
+        BinaryOperator name=`=` offsets=`178-187` children=`2`
+          DeclRefExpr name=`total` type=`int` children=`0`
+          IntegerLiteral type=`int` value=`9` children=`0`
+      BinaryOperator name=`<` offsets=`189-194` children=`2`
         UnexposedExpr name=`i` type=`int` children=`1`
           DeclRefExpr name=`i` type=`int` children=`0`
         IntegerLiteral type=`int` value=`5` children=`0`
@@ -38,7 +46,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         UnexposedExpr name=`i` type=`int` children=`1`
           DeclRefExpr name=`i` type=`int` children=`0`
     IfStmt children=`2`
-      BinaryOperator name=`>` offsets=`213-222` children=`2`
+      BinaryOperator name=`>` offsets=`231-240` children=`2`
         UnexposedExpr name=`total` type=`int` children=`1`
           DeclRefExpr name=`total` type=`int` children=`0`
         IntegerLiteral type=`int` value=`3` children=`0`
@@ -65,7 +73,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         BreakStmt children=`0`
         CaseStmt children=`2`
           UnexposedExpr type=`unsigned int` children=`1`
-            BinaryOperator name=`+` offsets=`385-389` children=`2`
+            BinaryOperator name=`+` offsets=`403-407` children=`2`
               UnaryOperator children=`1`
                 IntegerLiteral type=`int` value=`1` children=`0`
               IntegerLiteral type=`int` value=`2` children=`0`
@@ -91,7 +99,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
       UnexposedExpr name=`f` type=`int` children=`1`
         UnexposedExpr name=`f` type=`char` children=`1`
           DeclRefExpr name=`f` type=`char` children=`0`
-      CompoundStmt children=`7`
+      CompoundStmt children=`6`
         CaseStmt children=`2`
           IntegerLiteral type=`int` value=`0` children=`0`
           CompoundAssignOperator name=`+=` type=`int` children=`2`
@@ -101,7 +109,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
           DeclRefExpr name=`j` type=`int` children=`0`
         CaseStmt children=`2`
           CharacterLiteral type=`int` value=`'f'` children=`0`
-          CompoundStmt children=`4`
+          CompoundStmt children=`3`
             DeclStmt children=`1`
               VarDecl name=`h` type=`int` children=`1`
                 IntegerLiteral type=`int` value=`8` children=`0`
@@ -111,18 +119,19 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
             CompoundAssignOperator name=`*=` type=`int` children=`2`
               DeclRefExpr name=`j` type=`int` children=`0`
               IntegerLiteral type=`int` value=`2` children=`0`
-            BreakStmt children=`0`
+        BreakStmt children=`0`
         CaseStmt children=`2`
           UnaryOperator children=`1`
             IntegerLiteral type=`int` value=`2` children=`0`
-          BinaryOperator name=`=` offsets=`768-779` children=`2`
-            DeclRefExpr name=`total` type=`int` children=`0`
-            UnaryOperator op=`++` pos=`post` children=`1`
-              DeclRefExpr name=`j` type=`int` children=`0`
-        CompoundAssignOperator name=`+=` type=`int` children=`2`
-          DeclRefExpr name=`i` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`3` children=`0`
-        BreakStmt children=`0`
+          CompoundStmt children=`3`
+            BinaryOperator name=`=` offsets=`784-795` children=`2`
+              DeclRefExpr name=`total` type=`int` children=`0`
+              UnaryOperator op=`++` pos=`post` children=`1`
+                DeclRefExpr name=`j` type=`int` children=`0`
+            CompoundAssignOperator name=`+=` type=`int` children=`2`
+              DeclRefExpr name=`i` type=`int` children=`0`
+              IntegerLiteral type=`int` value=`3` children=`0`
+            BreakStmt children=`0`
         DefaultStmt children=`1`
           UnaryOperator op=`--` pos=`post` children=`1`
             DeclRefExpr name=`i` type=`int` children=`0`
@@ -130,7 +139,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
       VarDecl name=`b` type=`int` children=`1`
         IntegerLiteral type=`int` value=`0` children=`0`
     WhileStmt children=`2`
-      BinaryOperator name=`<` offsets=`886-891` children=`2`
+      BinaryOperator name=`<` offsets=`912-917` children=`2`
         UnexposedExpr name=`b` type=`int` children=`1`
           DeclRefExpr name=`b` type=`int` children=`0`
         IntegerLiteral type=`int` value=`5` children=`0`
@@ -143,7 +152,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
     DoStmt children=`2`
       UnaryOperator op=`++` pos=`post` children=`1`
         DeclRefExpr name=`i` type=`int` children=`0`
-      BinaryOperator name=`<` offsets=`961-967` children=`2`
+      BinaryOperator name=`<` offsets=`987-993` children=`2`
         UnexposedExpr name=`i` type=`int` children=`1`
           DeclRefExpr name=`i` type=`int` children=`0`
         IntegerLiteral type=`int` value=`10` children=`0`
@@ -154,24 +163,30 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         CompoundAssignOperator name=`+=` type=`int` children=`2`
           DeclRefExpr name=`b` type=`int` children=`0`
           IntegerLiteral type=`int` value=`1` children=`0`
-      BinaryOperator name=`<` offsets=`1021-1027` children=`2`
+      BinaryOperator name=`<` offsets=`1047-1053` children=`2`
         UnexposedExpr name=`b` type=`int` children=`1`
           DeclRefExpr name=`b` type=`int` children=`0`
         IntegerLiteral type=`int` value=`10` children=`0`
     ForStmt children=`4`
-      DeclStmt children=`1`
-        VarDecl name=`i` type=`int` children=`1`
+      DeclStmt children=`2`
+        VarDecl name=`y` type=`int` children=`1`
           IntegerLiteral type=`int` value=`5` children=`0`
-      BinaryOperator name=`<` offsets=`1051-1057` children=`2`
+        VarDecl name=`b` type=`int` children=`1`
+          IntegerLiteral type=`int` value=`0` children=`0`
+      BinaryOperator name=`<` offsets=`1084-1090` children=`2`
         UnexposedExpr name=`i` type=`int` children=`1`
           DeclRefExpr name=`i` type=`int` children=`0`
         IntegerLiteral type=`int` value=`10` children=`0`
-      UnaryOperator op=`++` pos=`post` children=`1`
-        DeclRefExpr name=`i` type=`int` children=`0`
+      BinaryOperator name=`,` offsets=`1092-1101` children=`2`
+        CompoundAssignOperator name=`+=` type=`int` children=`2`
+          DeclRefExpr name=`i` type=`int` children=`0`
+          IntegerLiteral type=`int` value=`2` children=`0`
+        UnaryOperator op=`++` pos=`post` children=`1`
+          DeclRefExpr name=`j` type=`int` children=`0`
       CompoundStmt children=`2`
         IfStmt children=`3`
-          BinaryOperator name=`==` offsets=`1078-1088` children=`2`
-            BinaryOperator name=`%` offsets=`1078-1083` children=`2`
+          BinaryOperator name=`==` offsets=`1184-1194` children=`2`
+            BinaryOperator name=`%` offsets=`1184-1189` children=`2`
               UnexposedExpr name=`i` type=`int` children=`1`
                 DeclRefExpr name=`i` type=`int` children=`0`
               IntegerLiteral type=`int` value=`5` children=`0`
@@ -179,13 +194,13 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
           CompoundStmt children=`1`
             ContinueStmt children=`0`
           IfStmt children=`3`
-            BinaryOperator name=`||` offsets=`1133-1153` children=`2`
-              BinaryOperator name=`==` offsets=`1133-1139` children=`2`
+            BinaryOperator name=`||` offsets=`1239-1259` children=`2`
+              BinaryOperator name=`==` offsets=`1239-1245` children=`2`
                 UnexposedExpr name=`i` type=`int` children=`1`
                   DeclRefExpr name=`i` type=`int` children=`0`
                 IntegerLiteral type=`int` value=`9` children=`0`
-              BinaryOperator name=`==` offsets=`1143-1153` children=`2`
-                BinaryOperator name=`%` offsets=`1143-1148` children=`2`
+              BinaryOperator name=`==` offsets=`1249-1259` children=`2`
+                BinaryOperator name=`%` offsets=`1249-1254` children=`2`
                   UnexposedExpr name=`i` type=`int` children=`1`
                     DeclRefExpr name=`i` type=`int` children=`0`
                   IntegerLiteral type=`int` value=`2` children=`0`

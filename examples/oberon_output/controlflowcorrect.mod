@@ -79,6 +79,8 @@ BEGIN
         INC(b, 1);
     END;
     *)
+    END
+    END;
 
 
 END controlflowcorrect.

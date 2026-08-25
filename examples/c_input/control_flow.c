@@ -13,7 +13,7 @@ int main(void)
     }
 
     int i;
-    for (i = 0; i < 5; ++i)
+    for (i = 0, j = 5, total = 9; i < 5; ++i)
         total += i;
 
 
@@ -72,7 +72,7 @@ int main(void)
         b += 1;
     } while(b < 10);
 
-    for (int i = 5; i < 10; i++) {
+    for (int y = 5, b = 0; i < 10; i+=2, j++) { // this is newly declared b, it is different from b declared above
         if (i % 5 == 0) {
             continue;
         } else if (i == 9 || i % 2 == 0) {
