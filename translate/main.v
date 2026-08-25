@@ -144,8 +144,9 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
 				generator.var_decl(var)
 			}
 		}
-		.for_stmt { //todo
-			handle_for_stmt(node, mut reader, ctx)!
+		.for_stmt {
+			for_node := handle_for_stmt(node, mut reader, ctx)!
+			generator.for_loop(for_node)
 		}
 		.if_stmt {	//todo
 			handle_if_stmt(node, mut reader, ctx)!
@@ -604,100 +605,101 @@ fn handle_case_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) 
 	return ans
 }
 
+fn get_for_inits(node nodes.Node, mut reader io.BufferedReader) ![]nodes.Init {
+	mut inits := []nodes.Init{}
 
-fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) ! {
-	mut count := node.get_child_count()
-	println('encountered for stmt with children ${count}')
+	match node.type {
+		.binary_operator {
+			name := node.attributes['name']
+			if name == ',' {
+				mut next_node := get_next(mut reader)!
+				inits << get_for_inits(next_node, mut reader)!
 
-	if count != 4 {
-		println('this type of for stmt is not supported')
+				next_node = get_next(mut reader)!
+				inits << get_for_inits(next_node, mut reader)!
+			} else if name == '=' {
+				inits << binary_operator_assign(node, mut reader)!
+			} else {
+				println('unknown for init binary operator: `${name}`.')
+			}
+		}
+		.decl_stmt{
+			inits << handle_decl_stmt(node, mut reader)!
+		}
+		else {
+			println('error in for stmt init: only decl_stmt is supported')
+		}
 	}
+	return inits
+}
 
-	mut for_stmt_stack := datatypes.Stack[int]{}
-	mut for_started := nested_stmt(count, mut for_stmt_stack)!
+fn get_for_incs(node nodes.Node, mut reader io.BufferedReader) ![]nodes.Increment {
+	mut incs := []nodes.Increment{}
+
+	match node.type {
+		.binary_operator {
+			name := node.attributes['name']
+			if name == ',' {
+				mut next_node := get_next(mut reader)!
+				incs << get_for_incs(next_node, mut reader)!
+
+				next_node = get_next(mut reader)!
+				incs << get_for_incs(next_node, mut reader)!
+			} else {
+				println('unknown for init binary operator: `${name}`.')
+			}
+		}
+		.unary_operator {
+			incs << handle_unary_operator(node, mut reader)!
+		}
+		.compound_assign_operator {
+			incs << binary_operator_assign(node, mut reader)!
+		}
+		else {
+			println('error in for stmt update: only unary_operator and compound_assign_operator are supported')
+		}
+	}
+	return incs
+}
+
+fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, ctx Context) !nodes.ForNode {
+	mut count := node.get_child_count()
+	assert count != 4,'for stmt wth ${count} children is not supported'
 
 	// init part of for stmt
 	mut next_node := get_next(mut reader)!
-	mut vars := []nodes.VarDecl{}
-	if next_node.type == nodes.NodeName.binary_operator {
-		if next_node.attributes['name'] != '=' {
-			println('for stmt has non-assign in init section')
-		}
-		mut expr := binary_operator_assign(next_node, mut reader)!
-		generator.assign(expr) // this should be given to for
-	} else if next_node.type == nodes.NodeName.decl_stmt{
-		vars = handle_decl_stmt(next_node, mut reader)!
-		for var in vars { //should be removed later
-			generator.var_decl(var)
-		}
-	} else {
-		println('error in for stmt init: only decl_stmt is supported')
-	}
-
-	for_started = nested_stmt(0, mut for_stmt_stack)!
-
-	assert for_stmt_stack.peek()! == 3
+	init := get_for_inits(next_node, mut reader)!
 
 	// condition part of for stmt
 	next_node = get_next(mut reader)!
-	if next_node.type != nodes.NodeName.binary_operator {
-		println('error in for stmt cond: only binary_operator is supported')
-	}
+	assert next_node.type == nodes.NodeName.binary_operator, 'error in for stmt cond: only binary_operator is supported'
 
 	for_ops := ['<','>','>=','<=']
 	if next_node.attributes['name'] !in for_ops {
 		println('not a good Oberon for loop')
 	}
 
-	// handle for binary op
 	if next_node.attributes['name'] == '=' {
 		println('WARNING: for stmt has assign in update section. This will be infinite loop')
 	}
-	mut expr := binary_operator_non_assign(next_node, mut reader)!
-	generator.expr(expr) //this should be given to for
-
-	for_started = nested_stmt(0, mut for_stmt_stack)!
-	assert for_stmt_stack.peek()! == 2
+	expr := binary_operator_non_assign(next_node, mut reader)!
 
 	// update part
 	next_node = get_next(mut reader)!
+	incs := get_for_incs(next_node, mut reader)!
 
-	if next_node.type != nodes.NodeName.unary_operator {
-		println('error in for stmt update: only unary_operator is supported')
+	fr := nodes.ForNode {
+		init: init
+		condition: expr
+		increment: incs
 	}
 
-	unary_op := handle_unary_operator(next_node, mut reader)!
-
-	for_started = nested_stmt(0, mut for_stmt_stack)!
-	assert for_stmt_stack.peek()! == 1
-
-	println('avrs is ${vars}.')
-	if vars.len > 1 {
-		println('for has multiple inits')
-	}
-
-	if vars.len != 0 && vars[0].lhs.base != unary_op.variable {
-		println('maybe not a good oberon for')
-	}
-	if vars.len == 0 {
-		println('no init vars given to for generator')
-	} else {
-	 	generator.for_stmt(vars, unary_op)
-	}
-
-	//body of for stmt
+	// body of for stmt
 	next_node = get_next(mut reader)!
-	count = next_node.get_child_count()
-
-	if next_node.type == nodes.NodeName.compound_stmt {
-		println('for has {}: chld count ${count}')
-		handle_compound_stmt(next_node, mut reader, ctx)!
-	} else {
-		println('for has 1 line')
-		handle_node(next_node, mut reader, ctx)!
-	}
+	handle_node(next_node, mut reader, ctx)! // what to about returned string here..
 
 	generator.compound_stmt_end(';')
+	return fr
 }
 
 fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {

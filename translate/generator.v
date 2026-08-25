@@ -32,10 +32,17 @@ pub fn compound_stmt_end(suffix string) {
 	println('END${suffix}')
 }
 
-pub fn for_stmt(vars []nodes.VarDecl, unary_op nodes.UnaryOp) {
-	init_var := vars[0]
-	init_val := init_var.value
-	println('FOR ${init_var.lhs.base} := ${init_val} TO ... BY ... DO')
+pub fn for_stmt(node []nodes.ForNode) {
+	// println('FOR ${init_var.lhs.base} := ${init_val} TO ... BY ... DO')
+	println('FOR ${node}')
+	// if vars.len != 0 && vars[0].lhs.base != unary_op.variable {
+	// 	println('maybe not a good oberon for')
+	// }
+	// if vars.len == 0 {
+	// 	println('no init vars given to for generator')
+	// } else {
+	//  	generator.for_stmt(vars, unary_op)
+	// }
 }
 
 //probably don't need this by itself

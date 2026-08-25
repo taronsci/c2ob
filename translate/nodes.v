@@ -215,3 +215,13 @@ pub:
 pub mut:
 	expected_type string
 }
+
+pub type Init = AssignNode | VarDecl
+pub type Increment = UnaryOp | AssignNode
+
+pub struct ForNode {
+pub:
+	init []Init					// []AssignNode (1+ assigns in `,` binary op) or []VarDecl (more than 1 decl)
+	condition BinaryOp			// BinaryOp (can be more than 1, but gives warning)
+	increment []Increment		// UnaryOp(++,--), BinaryOp(+=, *=) or can be binary op `,` with unary or binary updates
+}
