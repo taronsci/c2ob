@@ -32,7 +32,7 @@ pub fn compound_stmt_end(suffix string) {
 	println('END${suffix}')
 }
 
-pub fn for_stmt(node []nodes.ForNode) {
+pub fn for_stmt(node nodes.ForNode) {
 	// println('FOR ${init_var.lhs.base} := ${init_val} TO ... BY ... DO')
 	println('FOR ${node}')
 	// if vars.len != 0 && vars[0].lhs.base != unary_op.variable {
@@ -84,4 +84,8 @@ pub fn until(node nodes.BinaryOp) {
 
 pub fn return(node nodes.ReturnNode) {
 	println('RETURN ${node}')
+}
+
+pub fn if_stmt(node nodes.IfNode) {
+	println('IF ... ${node}')
 }

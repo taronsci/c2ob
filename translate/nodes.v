@@ -24,6 +24,9 @@ pub fn (node Node) get_func_arg_count() !int {
 			count++
 		}
 	}
+	if count == 0 {
+		return 0
+	}
 	return count + 1
 }
 
@@ -73,6 +76,8 @@ pub enum NodeName {
 	conditional_operator
 	array_subscript_expr
 	member_ref_expr
+
+	continue_stmt
 }
 
 pub struct VarDecl {
@@ -80,6 +85,11 @@ pub:
 	lhs LHS
 pub mut:
 	value ?RHS
+}
+
+pub struct DeclNode {
+pub mut:
+	vars []VarDecl
 }
 
 pub struct UnaryOp {
@@ -99,15 +109,16 @@ pub mut:
 
 pub struct SwitchNode {
 pub:
-	controlling_expr RHS //was string
+	controlling_expr RHS
 pub mut:
 	cases []CaseNode
 }
 
 pub struct CaseNode {
-pub mut:
+pub:
 	case SimpleRHS
-	expressions []string
+pub mut:
+	body CompoundNode
 	break bool
 }
 
@@ -136,6 +147,7 @@ pub:
 	return string
 pub mut:
 	params []ParamNode
+	body CompoundNode
 }
 
 pub struct ParamNode {
@@ -224,4 +236,34 @@ pub:
 	init []Init					// []AssignNode (1+ assigns in `,` binary op) or []VarDecl (more than 1 decl)
 	condition BinaryOp			// BinaryOp (can be more than 1, but gives warning)
 	increment []Increment		// UnaryOp(++,--), BinaryOp(+=, *=) or can be binary op `,` with unary or binary updates
+	body CompoundNode
 }
+
+pub struct IfNode {
+pub mut:
+	branches []IfBranch
+	else_body ?CompoundNode
+}
+
+pub struct IfBranch {
+pub mut:
+	condition RHS
+	body CompoundNode
+}
+
+pub struct CompoundNode {
+pub mut:
+	statements []IRNode
+}
+
+pub struct WhileNode {
+pub:
+	condition RHS
+	body CompoundNode
+	do_while bool
+}
+
+pub struct BreakNode{}
+pub struct ContinueNode{}
+
+pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode
