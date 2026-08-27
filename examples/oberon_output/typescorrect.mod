@@ -1,5 +1,5 @@
 MODULE typescorrect;
-CONST (* should enum be done like this? *)
+CONST
     RED = 1;
     GREEN = 2;
     BLUE = 10;
@@ -15,11 +15,11 @@ TYPE
 
     (* not sure about union *)
 
-    NodePtr = POINTER TO Node;
-    Node = RECORD
-        id: INTEGER; (* const? *)
+    Node = POINTER TO NodeDesc;
+    NodeDesc = RECORD
+        id: INTEGER;
         value: INTEGER;
-        next: NodePtr;
+        next: Node;
         point: Point;
         color: INTEGER;
         number: ulong;

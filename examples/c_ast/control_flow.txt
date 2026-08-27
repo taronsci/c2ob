@@ -71,9 +71,12 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         UnaryOperator op=`--` pos=`post` children=`1`
           DeclRefExpr name=`i` type=`int` children=`0`
         BreakStmt children=`0`
+        DefaultStmt children=`1`
+          UnaryOperator op=`--` pos=`post` children=`1`
+            DeclRefExpr name=`total` type=`int` children=`0`
         CaseStmt children=`2`
           UnexposedExpr type=`unsigned int` children=`1`
-            BinaryOperator name=`+` offsets=`403-407` children=`2`
+            BinaryOperator name=`+` offsets=`441-445` children=`2`
               UnaryOperator children=`1`
                 IntegerLiteral type=`int` value=`1` children=`0`
               IntegerLiteral type=`int` value=`2` children=`0`
@@ -88,9 +91,6 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
             DeclRefExpr name=`total` type=`int` children=`0`
             IntegerLiteral type=`int` value=`3` children=`0`
         BreakStmt children=`0`
-        DefaultStmt children=`1`
-          UnaryOperator op=`--` pos=`post` children=`1`
-            DeclRefExpr name=`total` type=`int` children=`0`
     DeclStmt children=`1`
       VarDecl name=`f` type=`char` children=`1`
         UnexposedExpr type=`char` children=`1`
@@ -207,10 +207,9 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
                 IntegerLiteral type=`int` value=`0` children=`0`
             CompoundStmt children=`1`
               BreakStmt children=`0`
-            CompoundStmt children=`1`
-              CompoundAssignOperator name=`+=` type=`int` children=`2`
-                DeclRefExpr name=`b` type=`int` children=`0`
-                IntegerLiteral type=`int` value=`2` children=`0`
+            CompoundAssignOperator name=`+=` type=`int` children=`2`
+              DeclRefExpr name=`b` type=`int` children=`0`
+              IntegerLiteral type=`int` value=`2` children=`0`
         UnaryOperator op=`++` pos=`post` children=`1`
           DeclRefExpr name=`b` type=`int` children=`0`
     ReturnStmt children=`1`

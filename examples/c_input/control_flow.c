@@ -27,14 +27,14 @@ int main(void)
             total += 1;
             i--;
             break;
+        default:
+            total--;
         case -1+2:
             total += 2;
             break;
         case BLUE:
             total += 3;
             break;
-        default:
-            total--;
     }
 
     char f = 'f';
@@ -77,9 +77,9 @@ int main(void)
             continue;
         } else if (i == 9 || i % 2 == 0) {
             break;
-        } else {
+        } else
             b += 2;
-        }
+
         b++;
     }
 
