@@ -68,7 +68,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/control_flow.txt'
+	file_name := '../examples/c_ast/pointers.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -89,7 +89,7 @@ fn begin(mut reader io.BufferedReader) ! {
 	for !reader.end_of_stream() {
 		next_node := get_next(mut reader)!
 		stmt := handle_node(next_node, mut reader, ctx)!
-		println('stmt is ${stmt}')
+		// println('stmt is ${stmt}')
 	}
 }
 
@@ -142,6 +142,9 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) !node
 		.decl_stmt {
 			ans = handle_decl_stmt(node, mut reader)!
 		}
+		.var_decl {
+			ans = var_decl(node, mut reader)!
+		}
 		.for_stmt {
 			ans = handle_for_stmt(node, mut reader, ctx)!
 		}
@@ -192,11 +195,15 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader, ctx Context) !node
 		.return_stmt {
 			ans = handle_return_stmt(node, mut reader, ctx)!
 		}
+		.c_style_cast_expr { // this should become a comment. Maybe i could have a separate comment node
+			ans = binary_operator_non_assign(node, mut reader)!
+		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
 			skip_node(node, mut reader)!
 		}
 	}
+	println('read node: ${ans}')
 	return ans
 }
 
@@ -224,9 +231,18 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 
 	return_type := next_node.attributes['type'].all_before('(').trim(' ')
 
-	mut param_type_list := next_node.attributes['type'].find_between('(', ')').split(',')
+	mut param_type_list := []string{}
+	if is_callback(next_node.attributes['type']) {
+		param_type_list = next_node.attributes['type'].all_after(')').find_between('(', ')').split(',')
+	} else {
+		param_type_list = next_node.attributes['type'].find_between('(', ')').split(',')
+	}
+
 	for mut str in param_type_list {
 		str = str.trim(' ')
+	}
+	if param_type_list[0] == '' {
+		param_type_list.delete(0)
 	}
 	assert param_type_list.len == count - 1, 'function parameters error'
 
@@ -737,23 +753,33 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 	oper := node.attributes['op']
 	pos := node.attributes['pos']
 
-	mut op := nodes.UnaryOp {}
+	mut op := nodes.UnaryOp {
+		operation: oper
+		position: pos
+	}
 
-	next_node := get_next(mut reader)!
+	mut next_node := get_next(mut reader)!
 	match next_node.type {
 		.decl_ref_expr {
-			op = nodes.UnaryOp {
-				variable: next_node.attributes['name']
-				operation: oper
-				position: pos
-			}
+			op.variable = next_node.attributes['name']
+			op.type = next_node.attributes['type']
 		}
 		.integer_literal {
-			op = nodes.UnaryOp {
-				variable: next_node.attributes['value']
-				operation: '-'
-				position: 'pre'
-			}
+			op.variable = next_node.attributes['value']
+			op.type = next_node.attributes['type']
+		}
+		.unexposed_expr {
+			next_node = get_next(mut reader)!
+			assert next_node.type == nodes.NodeName.decl_ref_expr, 'unknown unexposed_expr in unary op handling'
+
+			op.variable = next_node.attributes['name']
+			op.type = next_node.attributes['type']
+		}
+		.member_ref_expr, .array_subscript_expr {
+			bin_op := binary_operator_non_assign(next_node, mut reader)!
+
+			op.variable = bin_op.expr
+			op.type = 'complex'
 		}
 		else {
 			println('unknown Unary op')
@@ -861,9 +887,10 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 		1 {	// int g[6]; char s1[] = "hello"; struct N n;
 			is_arr := node.attributes['type'].contains('[')
 			is_struct := node.attributes['type'].contains('struct')
+			callback := is_callback(node.attributes['type'])
 
 			next_node := get_next(mut reader)!
-			if is_struct || (next_node.type != nodes.NodeName.string_literal && is_arr) {
+			if callback || is_struct || (next_node.type != nodes.NodeName.string_literal && is_arr) {
 				return var_decl  // eg. int g[6]; not to get 6 as rhs
 			}
 
@@ -994,6 +1021,7 @@ fn binary_operator_non_assign(node nodes.Node, mut reader io.BufferedReader) !no
 fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 	mut lhs := nodes.LHS{}
 
+	mut deref_level := u8(0)
 	match node.type {
 		.decl_ref_expr {
 			lhs = lhs_decl_ref_expr(node)
@@ -1005,10 +1033,49 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 				type: 'complex'
 			}
 		}
-		.unary_operator { // only dereferenced pointer
-			println('dereferenced pointer not supported for lhs')
+		.unary_operator {
+			assert node.attributes['op'] == '*', 'lhs unary op is not dereference'
+			deref_level += 1
+
+			mut next_node := get_next(mut reader)!
+			if next_node.type == nodes.NodeName.unexposed_expr {
+				next_node = get_next(mut reader)! // ignoring this cast
+			}
+
+			match next_node.type {
+				.paren_expr {
+					type := next_node.attributes['type']
+					next_node = get_next(mut reader)!
+
+					if next_node.type == nodes.NodeName.binary_operator {
+						binary_op := binary_operator_non_assign(next_node, mut reader)!
+
+						lhs = nodes.LHS {
+							base: binary_op.expr
+							type: type
+						}
+					} else if next_node.type == nodes.NodeName.decl_ref_expr {
+						lhs = nodes.LHS {
+							base: next_node.attributes['name']
+							type: type
+						}
+					} else {
+						println('unknown lhs node after paren expr')
+					}
+				}
+				.unary_operator {
+					deref_level += 1
+					lhs = handle_expr_lhs(next_node, mut reader)!
+				}
+				else {
+					lhs = nodes.LHS {
+						base: next_node.attributes['name']
+						type: next_node.attributes['type']
+					}
+				}
+			}
 		}
-		.paren_expr { // probably ok to ignore parenthesis
+		.paren_expr { // probably ok to ignore parenthesis in this case
 			next_node := get_next(mut reader)!
 			lhs = handle_expr_lhs(next_node, mut reader)!
 		}
@@ -1016,6 +1083,7 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			println('unknown for lhs: ${node}')
 		}
 	}
+	lhs.deref_level = deref_level
 	return lhs
 }
 
@@ -1195,7 +1263,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/control_flow.c'
+	file_name := '../examples/c_input/pointers.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')

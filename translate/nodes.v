@@ -24,9 +24,14 @@ pub fn (node Node) get_func_arg_count() !int {
 			count++
 		}
 	}
+
 	if count == 0 {
+		if args.len > 2 {
+			return 1
+		}
 		return 0
 	}
+
 	return count + 1
 }
 
@@ -94,9 +99,11 @@ pub mut:
 
 pub struct UnaryOp {
 pub:
-	variable string
 	operation string
-	position string
+	position string // only matters for ++ and --
+pub mut:
+	variable string
+	type string
 }
 
 pub struct BinaryOp {
@@ -131,8 +138,10 @@ pub mut:
 
 pub struct LHS {
 pub:
-	base string
+	base string // this can be BinaryOp, will change later
 	type string
+pub mut:
+	deref_level u8
 }
 
 pub struct SimpleRHS {
@@ -266,4 +275,4 @@ pub:
 pub struct BreakNode{}
 pub struct ContinueNode{}
 
-pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode
+pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode | VarDecl
