@@ -1,16 +1,19 @@
 MODULE controlflowcorrect;
-CONST (* should enum be done like this? Set type with consts *)
+CONST
     RED = 0;
     GREEN = 1;
     BLUE = 2;
 VAR
-    (*color : SET; *)
+    colorenum : SET;
     total, j : INTEGER;
     i : INTEGER;
     color : INTEGER;
     b: INTEGER;
     a: INTEGER;
+    y, bLoop: INTEGER;
 BEGIN
+    colorEnum := {RED, GREEN, BLUE};
+
     j := 0;
 
     FOR i := 0 TO 4 BY 1 DO
@@ -67,28 +70,22 @@ BEGIN
         a := i;
     UNTIL ~(b < 10);
 
-(* i break then LOOP) *)
-    FOR i := 5 TO 9 DO
-        IF i MOD 5 = 0 THEN
-            (* CONTINUE; *)
-        ELSIF (i = 9) OR ~ODD(i) THEN (* not compiling.. *)
-            (* BREAK; *)
-        ELSE
-            INC(b, 2);
-        END;
-
-        INC(b, 1);
-    END;
+    y := 5;
+    bLoop := 0;
     LOOP
+        IF ~(i < 10) THEN EXIT END;
+
         IF i MOD 5 = 0 THEN
-            IF
-             INC(i, 2);
-             INC(j);
+            (* nothing here *)
+        ELSIF (i = 9) OR ~ODD(i) THEN
+            EXIT
         ELSE
+            INC(bLoop, 2);
+            INC(bLoop)
         END;
 
-        IF i < 10 THEN EXIT END;
         INC(i, 2);
-        INC(j);
+        INC(j)
     END;
+
 END controlflowcorrect.
