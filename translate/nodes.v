@@ -233,8 +233,6 @@ pub type Initializer = RHS | InitArrayNode
 pub struct ReturnNode {
 pub:
 	value RHS
-pub mut:
-	expected_type string
 }
 
 pub type Init = AssignNode | VarDecl
