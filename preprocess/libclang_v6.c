@@ -229,7 +229,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
 
     } else if (cursorKind == CXCursor_UnaryOperator) {
         printUnaryOperator(data->tu, cursor);
-    } else if (cursorKind == CXCursor_BinaryOperator || cursorKind == CXCursor_ArraySubscriptExpr || cursorKind == CXCursor_MemberRefExpr) {
+    } else if (cursorKind == CXCursor_ArraySubscriptExpr || cursorKind == CXCursor_MemberRefExpr) {
         CXSourceRange range = clang_getCursorExtent(cursor);
         printSourceRange(data->tu, range);
     } else if (cursorKind == CXCursor_CStyleCastExpr) {
