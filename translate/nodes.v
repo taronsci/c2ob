@@ -106,12 +106,15 @@ pub mut:
 	type string
 }
 
+// operator != none  → left + right exist
+// operator == none  → value exists
 pub struct BinaryOp {
 pub:
-	start_offset int
-	end_offset int
-pub mut:
-	expr string
+	operator ?string
+   	left ?&BinaryOp
+    right ?&BinaryOp
+    value ?RHS
+    //type info about value?
 }
 
 pub struct SwitchNode {
@@ -136,9 +139,11 @@ pub mut:
 	op string
 }
 
+pub type LHSBase = string | BinaryOp
+
 pub struct LHS {
 pub:
-	base string // this can be BinaryOp, will change later
+	base LHSBase
 	type string
 pub mut:
 	deref_level u8
@@ -206,7 +211,7 @@ pub:
 }
 
 pub type Cond = BinaryOp | SimpleRHS
-pub type RHS = SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
+pub type RHS = BinaryOp | SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
 
 pub struct FuncCall {
 pub:
@@ -273,4 +278,9 @@ pub:
 pub struct BreakNode{}
 pub struct ContinueNode{}
 
-pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode | VarDecl
+pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode | VarDecl | Expr
+
+pub struct Expr {
+pub:
+	expr string
+}

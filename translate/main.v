@@ -64,7 +64,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/pointers.txt'
+	file_name := '../examples/c_ast/binary_op.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -173,7 +173,7 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 		.binary_operator {
 			if node.attributes['name'] != '=' {
 				println('probably pointless?')
-				ans = binary_operator_non_assign(node, mut reader)!
+				ans = binary_operator(node, mut reader)!
 			} else {
 				ans = binary_operator_assign(node, mut reader)!
 			}
@@ -191,7 +191,7 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 			ans = handle_return_stmt(node, mut reader)!
 		}
 		.c_style_cast_expr { // this should become a comment. Maybe i could have a separate comment node
-			ans = binary_operator_non_assign(node, mut reader)!
+			ans = read_from_file(node, mut reader)!
 		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
@@ -719,7 +719,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.ForNode
 	if next_node.attributes['name'] == '=' {
 		println('WARNING: for stmt has assign in update section. This will be infinite loop')
 	}
-	expr := binary_operator_non_assign(next_node, mut reader)!
+	expr := binary_operator(next_node, mut reader)!
 
 	// update part
 	next_node = get_next(mut reader)!
@@ -767,9 +767,9 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 			op.type = next_node.attributes['type']
 		}
 		.member_ref_expr, .array_subscript_expr {
-			bin_op := binary_operator_non_assign(next_node, mut reader)!
+			expr := read_from_file(next_node, mut reader)!
 
-			op.variable = bin_op.expr
+			op.variable = expr.expr
 			op.type = 'complex'
 		}
 		else {
@@ -948,6 +948,9 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		.init_list_expr {
 			rhs = var_decl_init_list_expr(node, mut reader)!
 		}
+		.binary_operator {
+			rhs = binary_operator(node, mut reader)!
+		}
 		else {
 			rhs = handle_expr_rhs_simple(node, mut reader)!
 		}
@@ -988,9 +991,38 @@ fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.
 	return ans
 }
 
-fn binary_operator_non_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryOp {
+fn binary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryOp {
+	if node.type == nodes.NodeName.paren_expr {
+		next_node := get_next(mut reader)!
+		return binary_operator(next_node, mut reader)!
+	} else if node.type != nodes.NodeName.binary_operator {
+		value := handle_expr_rhs(node, mut reader)!
+		expr := nodes.BinaryOp {
+			value: value
+		}
+		return expr
+	}
+
+	op := node.attributes['name']
+
+	mut next_node := get_next(mut reader)!
+	left := binary_operator(next_node, mut reader)!
+
+	next_node = get_next(mut reader)!
+	right := binary_operator(next_node, mut reader)!
+
+	expr := nodes.BinaryOp {
+		operator: op
+    	left: &left
+     	right: &right
+	}
+
+	return expr
+}
+
+fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
 	txt := node.attributes['offsets']
-	println('starting binary_op non assign: ${txt}')
+	println('reading from file: ${txt}')
 
 	skip_node(node, mut reader)!
 
@@ -1000,11 +1032,14 @@ fn binary_operator_non_assign(node nodes.Node, mut reader io.BufferedReader) !no
 	mut re := regex.regex_opt(query) or { panic(err) }
 	re.match_string(txt)
 
-	mut ans := nodes.BinaryOp {
-		start_offset: re.get_group_by_id(txt, 0).int()
-		end_offset: re.get_group_by_id(txt, 1).int()
+	start_offset := re.get_group_by_id(txt, 0).int()
+	end_offset := re.get_group_by_id(txt, 1).int()
+
+	expr := read_expr(start_offset, end_offset)!
+
+	mut ans := nodes.Expr {
+		expr: expr
 	}
-	read_expr(mut ans)!
 
 	return ans
 }
@@ -1018,9 +1053,9 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			lhs = lhs_decl_ref_expr(node)
 		}
 		.member_ref_expr, .array_subscript_expr { // need to check ->
-			bin_op := binary_operator_non_assign(node, mut reader)!
+			expr := read_from_file(node, mut reader)!
 			lhs = nodes.LHS {
-				base: bin_op.expr
+				base: expr.expr
 				type: 'complex'
 			}
 		}
@@ -1039,10 +1074,10 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 					next_node = get_next(mut reader)!
 
 					if next_node.type == nodes.NodeName.binary_operator {
-						binary_op := binary_operator_non_assign(next_node, mut reader)!
+						binary_op := binary_operator(next_node, mut reader)!
 
 						lhs = nodes.LHS {
-							base: binary_op.expr
+							base: binary_op
 							type: type
 						}
 					} else if next_node.type == nodes.NodeName.decl_ref_expr {
@@ -1120,27 +1155,11 @@ fn handle_expr_rhs_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 		}
 		.member_ref_expr, .array_subscript_expr {
-			bin_op := binary_operator_non_assign(node, mut reader)!
+			expr := read_from_file(node, mut reader)!
 			rhs = nodes.SimpleRHS {
-				value: bin_op.expr
+				value: expr.expr
 				type: nodes.NodeName.default.str()
 			}
-		}
-		.binary_operator {
-			if node.attributes['name'] == '=' {
-				assign_node := binary_operator_assign(node, mut reader)!
-				generator.assign(assign_node)
-				if assign_node.rhs !is nodes.SimpleRHS {
-					println('unknown operation: rhs has unknown binary op')
-				}
-				rhs = assign_node.rhs as nodes.SimpleRHS
-			} else {
-				bin_op := binary_operator_non_assign(node, mut reader)!
-				rhs = nodes.SimpleRHS {
-					value: bin_op.expr
-				}
-			}
-			rhs.type = 'complex'
 		}
 		.unary_operator { // a = -6; dereferenced pointer not covered;
 			next_node := get_next(mut reader)!
@@ -1176,7 +1195,7 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 			if next_node.attributes['name'] == '=' {
 				println('pointless')
 			}
-			bin_op := binary_operator_non_assign(next_node, mut reader)!
+			bin_op := binary_operator(next_node, mut reader)!
 			cond = nodes.Cond(bin_op)
 		}
 		.paren_expr {
@@ -1253,23 +1272,23 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 	return next_node
 }
 
-fn read_expr(mut node nodes.BinaryOp) ! {
-	file_name := '../examples/c_input/pointers.c'
+fn read_expr(start_offset int, end_offset int) !string {
+	file_name := '../examples/c_input/binary_op.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
-		return
+		return error('unable to open file')
 	}
 	defer {
 		file.close()
 	}
 
-	file.seek(node.start_offset, .start)!
+	file.seek(start_offset, .start)!
 
-	length := node.end_offset - node.start_offset
+	length := end_offset - start_offset
 	mut buf := []u8{len: length}
 
 	file.read(mut buf)!
 	println('read expr: ${buf.bytestr()}')
-	node.expr = buf.bytestr()
+	return buf.bytestr()
 }

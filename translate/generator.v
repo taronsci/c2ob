@@ -71,7 +71,7 @@ pub fn typedef(node nodes.TypedefNode) {
 }
 
 pub fn while(node nodes.BinaryOp) {
-	println('WHILE ${node.expr} DO')
+	println('WHILE ${node} DO')
 }
 
 pub fn repeat() {
@@ -79,7 +79,7 @@ pub fn repeat() {
 }
 
 pub fn until(node nodes.BinaryOp) {
-	println('UNTIL ~(${node.expr});')
+	println('UNTIL ~(${node});')
 }
 
 pub fn return(node nodes.ReturnNode) {
