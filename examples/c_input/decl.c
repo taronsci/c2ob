@@ -10,6 +10,14 @@ struct N {
     char c[5];
 };
 
+struct Container1 {
+    struct P *items;
+};
+
+int foo1(struct Container1 *container, int index) {
+    return container->items[index].c;
+}
+
 enum Color {
     GREEN
 };
@@ -35,8 +43,9 @@ int main(void) {
     n.b = c;
     n.a = 5.5;
     n.c[0] = 'a';
-    n.p.c = 2;
-    n.p.b[0] = 4;
+
+    n.p.c = n.a;
+    n.p.b[0] = n.c[0];
 
     struct P p[2];
     p[0].c = 1;
@@ -72,7 +81,7 @@ int main(void) {
     int o = i = 5;
     c = i = (5 + 6);
 
-    int cube[3][2][1];
+    int cube[3][2][1] = {};
     cube[0][0][0] = 1;
 
     int fp = -(4 - 5);

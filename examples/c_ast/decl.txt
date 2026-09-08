@@ -9,6 +9,25 @@ StructDecl name=`N` type=`struct N` children=`4`
     TypeRef name=`struct P` type=`struct P` children=`0`
   FieldDecl name=`c` type=`char[5]` children=`1`
     IntegerLiteral type=`int` value=`5` children=`0`
+StructDecl name=`Container1` type=`struct Container1` children=`1`
+  FieldDecl name=`items` type=`struct P *` children=`1`
+    TypeRef name=`struct P` type=`struct P` children=`0`
+FunctionDecl name=`foo1` return=`int` args=`[struct Container1 *,int]` children=`3`
+  ParmDecl name=`container` type=`struct Container1 *` children=`1`
+    TypeRef name=`struct Container1` type=`struct Container1` children=`0`
+  ParmDecl name=`index` type=`int` children=`0`
+  CompoundStmt children=`1`
+    ReturnStmt children=`1`
+      UnexposedExpr name=`c` type=`int` children=`1`
+        MemberRefExpr name=`c` offsets=`219-244` children=`1`
+          ArraySubscriptExpr offsets=`219-242` children=`2`
+            UnexposedExpr name=`items` type=`struct P *` children=`1`
+              MemberRefExpr name=`items` offsets=`219-235` children=`1`
+                UnexposedExpr name=`container` type=`struct Container1 *` children=`1`
+                  DeclRefExpr name=`container` type=`struct Container1 *` children=`0`
+            UnexposedExpr name=`index` type=`int` children=`1`
+              DeclRefExpr name=`index` type=`int` children=`0`
+FunctionDecl name=`add` return=`int` args=`[]` children=`0`
 EnumDecl name=`Color` type=`enum Color` children=`1`
   EnumConstantDecl name=`GREEN` type=`int` children=`0`
 FunctionDecl name=`main` return=`int` args=`[]` children=`1`
@@ -23,11 +42,11 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
       VarDecl name=`a` type=`int` children=`1`
         IntegerLiteral type=`int` value=`5` children=`0`
       VarDecl name=`b` type=`int` children=`1`
-        UnaryOperator children=`1`
+        UnaryOperator op=`-` pos=`pre` children=`1`
           IntegerLiteral type=`int` value=`6` children=`0`
     DeclStmt children=`1`
       VarDecl name=`c` type=`int` children=`1`
-        BinaryOperator name=`+` offsets=`234-240` children=`2`
+        BinaryOperator name=`+` offsets=`382-388` children=`2`
           UnexposedExpr name=`a` type=`int` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
           IntegerLiteral type=`int` value=`10` children=`0`
@@ -37,57 +56,66 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
     DeclStmt children=`1`
       VarDecl name=`n` type=`struct N` children=`1`
         TypeRef name=`struct N` type=`struct N` children=`0`
-    BinaryOperator name=`=` offsets=`378-385` children=`2`
-      MemberRefExpr name=`b` offsets=`378-381` children=`1`
+    BinaryOperator name=`=` offsets=`526-533` children=`2`
+      MemberRefExpr name=`b` offsets=`526-529` children=`1`
         DeclRefExpr name=`n` type=`struct N` children=`0`
       UnexposedExpr name=`c` type=`int` children=`1`
         DeclRefExpr name=`c` type=`int` children=`0`
-    BinaryOperator name=`=` offsets=`391-400` children=`2`
-      MemberRefExpr name=`a` offsets=`391-394` children=`1`
+    BinaryOperator name=`=` offsets=`539-548` children=`2`
+      MemberRefExpr name=`a` offsets=`539-542` children=`1`
         DeclRefExpr name=`n` type=`struct N` children=`0`
       FloatingLiteral type=`double` value=`5.5` children=`0`
-    BinaryOperator name=`=` offsets=`406-418` children=`2`
-      ArraySubscriptExpr offsets=`406-412` children=`2`
+    BinaryOperator name=`=` offsets=`554-566` children=`2`
+      ArraySubscriptExpr offsets=`554-560` children=`2`
         UnexposedExpr name=`c` type=`char *` children=`1`
-          MemberRefExpr name=`c` offsets=`406-409` children=`1`
+          MemberRefExpr name=`c` offsets=`554-557` children=`1`
             DeclRefExpr name=`n` type=`struct N` children=`0`
         IntegerLiteral type=`int` value=`0` children=`0`
       UnexposedExpr type=`char` children=`1`
         CharacterLiteral type=`int` value=`'a'` children=`0`
-    BinaryOperator name=`=` offsets=`424-433` children=`2`
-      MemberRefExpr name=`c` offsets=`424-429` children=`1`
-        MemberRefExpr name=`p` offsets=`424-427` children=`1`
+    BinaryOperator name=`=` offsets=`573-584` children=`2`
+      MemberRefExpr name=`c` offsets=`573-578` children=`1`
+        MemberRefExpr name=`p` offsets=`573-576` children=`1`
           DeclRefExpr name=`n` type=`struct N` children=`0`
-      IntegerLiteral type=`int` value=`2` children=`0`
-    BinaryOperator name=`=` offsets=`439-451` children=`2`
-      ArraySubscriptExpr offsets=`439-447` children=`2`
+      UnexposedExpr name=`a` type=`int` children=`1`
+        UnexposedExpr name=`a` type=`double` children=`1`
+          MemberRefExpr name=`a` offsets=`581-584` children=`1`
+            DeclRefExpr name=`n` type=`struct N` children=`0`
+    BinaryOperator name=`=` offsets=`590-607` children=`2`
+      ArraySubscriptExpr offsets=`590-598` children=`2`
         UnexposedExpr name=`b` type=`int *` children=`1`
-          MemberRefExpr name=`b` offsets=`439-444` children=`1`
-            MemberRefExpr name=`p` offsets=`439-442` children=`1`
+          MemberRefExpr name=`b` offsets=`590-595` children=`1`
+            MemberRefExpr name=`p` offsets=`590-593` children=`1`
               DeclRefExpr name=`n` type=`struct N` children=`0`
         IntegerLiteral type=`int` value=`0` children=`0`
-      IntegerLiteral type=`int` value=`4` children=`0`
+      UnexposedExpr type=`int` children=`1`
+        UnexposedExpr type=`char` children=`1`
+          ArraySubscriptExpr offsets=`601-607` children=`2`
+            UnexposedExpr name=`c` type=`char *` children=`1`
+              MemberRefExpr name=`c` offsets=`601-604` children=`1`
+                DeclRefExpr name=`n` type=`struct N` children=`0`
+            IntegerLiteral type=`int` value=`0` children=`0`
     DeclStmt children=`1`
       VarDecl name=`p` type=`struct P[2]` children=`2`
         TypeRef name=`struct P` type=`struct P` children=`0`
         IntegerLiteral type=`int` value=`2` children=`0`
-    BinaryOperator name=`=` offsets=`477-487` children=`2`
-      MemberRefExpr name=`c` offsets=`477-483` children=`1`
-        ArraySubscriptExpr offsets=`477-481` children=`2`
+    BinaryOperator name=`=` offsets=`633-643` children=`2`
+      MemberRefExpr name=`c` offsets=`633-639` children=`1`
+        ArraySubscriptExpr offsets=`633-637` children=`2`
           UnexposedExpr name=`p` type=`struct P *` children=`1`
             DeclRefExpr name=`p` type=`struct P[2]` children=`0`
           IntegerLiteral type=`int` value=`0` children=`0`
       IntegerLiteral type=`int` value=`1` children=`0`
-    BinaryOperator name=`=` offsets=`493-510` children=`2`
-      ArraySubscriptExpr offsets=`493-502` children=`2`
+    BinaryOperator name=`=` offsets=`649-666` children=`2`
+      ArraySubscriptExpr offsets=`649-658` children=`2`
         UnexposedExpr name=`b` type=`int *` children=`1`
-          MemberRefExpr name=`b` offsets=`493-499` children=`1`
-            ArraySubscriptExpr offsets=`493-497` children=`2`
+          MemberRefExpr name=`b` offsets=`649-655` children=`1`
+            ArraySubscriptExpr offsets=`649-653` children=`2`
               UnexposedExpr name=`p` type=`struct P *` children=`1`
                 DeclRefExpr name=`p` type=`struct P[2]` children=`0`
               IntegerLiteral type=`int` value=`1` children=`0`
         IntegerLiteral type=`int` value=`0` children=`0`
-      BinaryOperator name=`+` offsets=`505-510` children=`2`
+      BinaryOperator name=`+` offsets=`661-666` children=`2`
         IntegerLiteral type=`int` value=`5` children=`0`
         IntegerLiteral type=`int` value=`6` children=`0`
     DeclStmt children=`1`
@@ -103,8 +131,8 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
           IntegerLiteral type=`int` value=`2` children=`0`
           IntegerLiteral type=`int` value=`3` children=`0`
           IntegerLiteral type=`int` value=`4` children=`0`
-    BinaryOperator name=`=` offsets=`579-590` children=`2`
-      ArraySubscriptExpr offsets=`579-585` children=`2`
+    BinaryOperator name=`=` offsets=`735-746` children=`2`
+      ArraySubscriptExpr offsets=`735-741` children=`2`
         UnexposedExpr name=`arr` type=`int *` children=`1`
           DeclRefExpr name=`arr` type=`int[5]` children=`0`
         IntegerLiteral type=`int` value=`4` children=`0`
@@ -113,10 +141,10 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
       VarDecl name=`matrix` type=`int[3][4]` children=`2`
         IntegerLiteral type=`int` value=`4` children=`0`
         IntegerLiteral type=`int` value=`3` children=`0`
-    BinaryOperator name=`=` offsets=`619-635` children=`2`
-      ArraySubscriptExpr offsets=`619-631` children=`2`
+    BinaryOperator name=`=` offsets=`775-791` children=`2`
+      ArraySubscriptExpr offsets=`775-787` children=`2`
         UnexposedExpr type=`int *` children=`1`
-          ArraySubscriptExpr offsets=`619-628` children=`2`
+          ArraySubscriptExpr offsets=`775-784` children=`2`
             UnexposedExpr name=`matrix` type=`int (*)[4]` children=`1`
               DeclRefExpr name=`matrix` type=`int[3][4]` children=`0`
             IntegerLiteral type=`int` value=`1` children=`0`
@@ -146,7 +174,7 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
     DeclStmt children=`1`
       VarDecl name=`cast` type=`double` children=`1`
-        CStyleCastExpr type=`double` children=`1`
+        CStyleCastExpr type=`double` offsets=`957-967` children=`1`
           UnexposedExpr name=`a` type=`int` children=`1`
             DeclRefExpr name=`a` type=`int` children=`0`
     DeclStmt children=`1`
@@ -175,33 +203,34 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
     DeclStmt children=`1`
       VarDecl name=`e` type=`int` children=`1`
         ParenExpr type=`int` children=`1`
-          BinaryOperator name=`=` offsets=`1042-1047` children=`2`
+          BinaryOperator name=`=` offsets=`1198-1203` children=`2`
             DeclRefExpr name=`i` type=`int` children=`0`
             IntegerLiteral type=`int` value=`6` children=`0`
     DeclStmt children=`1`
       VarDecl name=`o` type=`int` children=`1`
-        BinaryOperator name=`=` offsets=`1062-1067` children=`2`
+        BinaryOperator name=`=` offsets=`1218-1223` children=`2`
           DeclRefExpr name=`i` type=`int` children=`0`
           IntegerLiteral type=`int` value=`5` children=`0`
-    BinaryOperator name=`=` offsets=`1073-1088` children=`2`
+    BinaryOperator name=`=` offsets=`1229-1244` children=`2`
       DeclRefExpr name=`c` type=`int` children=`0`
-      BinaryOperator name=`=` offsets=`1077-1088` children=`2`
+      BinaryOperator name=`=` offsets=`1233-1244` children=`2`
         DeclRefExpr name=`i` type=`int` children=`0`
         ParenExpr type=`int` children=`1`
-          BinaryOperator name=`+` offsets=`1082-1087` children=`2`
+          BinaryOperator name=`+` offsets=`1238-1243` children=`2`
             IntegerLiteral type=`int` value=`5` children=`0`
             IntegerLiteral type=`int` value=`6` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`cube` type=`int[3][2][1]` children=`3`
+      VarDecl name=`cube` type=`int[3][2][1]` children=`4`
         IntegerLiteral type=`int` value=`1` children=`0`
         IntegerLiteral type=`int` value=`2` children=`0`
         IntegerLiteral type=`int` value=`3` children=`0`
-    BinaryOperator name=`=` offsets=`1118-1135` children=`2`
-      ArraySubscriptExpr offsets=`1118-1131` children=`2`
+        InitListExpr type=`int[3][2][1]` children=`0`
+    BinaryOperator name=`=` offsets=`1279-1296` children=`2`
+      ArraySubscriptExpr offsets=`1279-1292` children=`2`
         UnexposedExpr type=`int *` children=`1`
-          ArraySubscriptExpr offsets=`1118-1128` children=`2`
+          ArraySubscriptExpr offsets=`1279-1289` children=`2`
             UnexposedExpr type=`int (*)[1]` children=`1`
-              ArraySubscriptExpr offsets=`1118-1125` children=`2`
+              ArraySubscriptExpr offsets=`1279-1286` children=`2`
                 UnexposedExpr name=`cube` type=`int (*)[2][1]` children=`1`
                   DeclRefExpr name=`cube` type=`int[3][2][1]` children=`0`
                 IntegerLiteral type=`int` value=`0` children=`0`
@@ -210,21 +239,21 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
       IntegerLiteral type=`int` value=`1` children=`0`
     DeclStmt children=`1`
       VarDecl name=`fp` type=`int` children=`1`
-        UnaryOperator children=`1`
+        UnaryOperator op=`-` pos=`pre` children=`1`
           ParenExpr type=`int` children=`1`
-            BinaryOperator name=`-` offsets=`1153-1158` children=`2`
+            BinaryOperator name=`-` offsets=`1314-1319` children=`2`
               IntegerLiteral type=`int` value=`4` children=`0`
               IntegerLiteral type=`int` value=`5` children=`0`
     DeclStmt children=`1`
       VarDecl name=`fe` type=`int` children=`1`
-        BinaryOperator name=`*` offsets=`1174-1186` children=`2`
-          UnaryOperator children=`1`
+        BinaryOperator name=`*` offsets=`1335-1347` children=`2`
+          UnaryOperator op=`-` pos=`pre` children=`1`
             ParenExpr type=`int` children=`1`
-              BinaryOperator name=`-` offsets=`1176-1181` children=`2`
+              BinaryOperator name=`-` offsets=`1337-1342` children=`2`
                 IntegerLiteral type=`int` value=`3` children=`0`
                 IntegerLiteral type=`int` value=`8` children=`0`
           IntegerLiteral type=`int` value=`7` children=`0`
-    BinaryOperator name=`=` offsets=`1193-1200` children=`2`
+    BinaryOperator name=`=` offsets=`1354-1361` children=`2`
       ParenExpr type=`int` children=`1`
         DeclRefExpr name=`c` type=`int` children=`0`
       IntegerLiteral type=`int` value=`5` children=`0`

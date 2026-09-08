@@ -11,11 +11,18 @@ void basic_pointers() {
     int *c = x+1;
     int *m = -x;
 
+    int *g;
+    printf("%p\n", g);
+    *g = x;
+    printf("%d\n", *g);
+
     // printf("%d\n", *p); // gives value at p: 42
     // printf("%p\n", p); // gives address of p: 0x7ff7b1e8276c
     // printf("%d\n", p); // undefined: -1329387668
-    // printf("%p\n", c); // gives 0x2b <=> 43 : print address
-    // printf("%d\n", *c); // gives seg fault: go to address 42 and read sth
+    printf("Printing c");
+    printf("%p\n", c); // gives 0x2b <=> 43 : print address
+    printf("Printin C*");
+    printf("%d\n", *c); // gives seg fsault: go to address 42 and read sth
 
     *p = 100;
 }
@@ -96,6 +103,6 @@ void pointer_aliasing(int *a, int *b) {
 }
 
 int main(void) {
-    const_pointers();
+    basic_pointers();
     return 0;
 }
