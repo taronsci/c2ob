@@ -101,9 +101,7 @@ pub struct UnaryOp {
 pub:
 	operation string
 	position string // only matters for ++ and --
-pub mut:
-	variable string
-	type string
+	variable RHS
 }
 
 // operator != none  → left + right exist
@@ -139,14 +137,46 @@ pub mut:
 	op string
 }
 
-pub type LHSBase = string | BinaryOp
+pub type LHSBase = string | BinaryOp | MemSubs
 
 pub struct LHS {
 pub:
 	base LHSBase
-	type string
+	type string // if base is MemSubs, type will be empty
 pub mut:
 	deref_level u8
+}
+
+// pub struct Deref {
+// 	base RHSSi
+// 	deref_level u8
+// }
+
+pub struct MemSubs {
+pub mut:
+	steps []Access // first is base
+}
+
+pub type AccessExpr = RHS | string | MemSubs
+
+/*
+	match kind
+		case subscript: expr is the part inside brackets,
+		case member: expr is string
+		case base: expr is SimpleRHS
+		case parenthesis: expr is MemSubs
+*/
+pub struct Access {
+pub mut:
+    kind AccessKind
+    expr AccessExpr
+}
+
+pub enum AccessKind {
+    member
+    subscript
+    base
+    parenthesis
 }
 
 pub struct SimpleRHS {
@@ -211,7 +241,7 @@ pub:
 }
 
 pub type Cond = BinaryOp | SimpleRHS
-pub type RHS = BinaryOp | SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
+pub type RHS = BinaryOp | MemSubs | SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
 
 pub struct FuncCall {
 pub:

@@ -64,7 +64,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/binary_op.txt'
+	file_name := '../examples/c_ast/other.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -744,40 +744,66 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 	oper := node.attributes['op']
 	pos := node.attributes['pos']
 
-	mut op := nodes.UnaryOp {
+	next_node := get_next(mut reader)!
+	var := handle_expr_rhs(next_node, mut reader)!
+
+	op := nodes.UnaryOp {
 		operation: oper
 		position: pos
-	}
-
-	mut next_node := get_next(mut reader)!
-	match next_node.type {
-		.decl_ref_expr {
-			op.variable = next_node.attributes['name']
-			op.type = next_node.attributes['type']
-		}
-		.integer_literal {
-			op.variable = next_node.attributes['value']
-			op.type = next_node.attributes['type']
-		}
-		.unexposed_expr {
-			next_node = get_next(mut reader)!
-			assert next_node.type == nodes.NodeName.decl_ref_expr, 'unknown unexposed_expr in unary op handling'
-
-			op.variable = next_node.attributes['name']
-			op.type = next_node.attributes['type']
-		}
-		.member_ref_expr, .array_subscript_expr {
-			expr := read_from_file(next_node, mut reader)!
-
-			op.variable = expr.expr
-			op.type = 'complex'
-		}
-		else {
-			println('unknown Unary op')
-		}
+		variable: var
 	}
 
 	return op
+}
+
+fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
+	assert node.attributes['op'] == '*', 'lhs unary op is not dereference'
+
+	mut deref_level := u8(0)
+	deref_level += 1
+
+	mut lhs := nodes.LHS{}
+
+	mut next_node := get_next(mut reader)!
+	if next_node.type == nodes.NodeName.unexposed_expr {
+		next_node = get_next(mut reader)! // ignoring this cast
+	}
+
+	match next_node.type {
+		.paren_expr {
+			type := next_node.attributes['type']
+			next_node = get_next(mut reader)!
+
+			if next_node.type == nodes.NodeName.binary_operator {
+				binary_op := binary_operator(next_node, mut reader)!
+
+				lhs = nodes.LHS {
+					base: binary_op
+					type: type
+				}
+			} else if next_node.type == nodes.NodeName.decl_ref_expr {
+				lhs = nodes.LHS {
+					base: next_node.attributes['name']
+					type: type
+				}
+			} else {
+				println('unknown lhs node after paren expr')
+			}
+		}
+		.unary_operator {
+			deref_level += 1
+			lhs = handle_expr_lhs(next_node, mut reader)!
+		}
+		else {
+			lhs = nodes.LHS {
+				base: next_node.attributes['name']
+				type: next_node.attributes['type']
+			}
+		}
+	}
+
+	lhs.deref_level = deref_level
+	return lhs
 }
 
 fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.DeclNode {
@@ -916,15 +942,14 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 				for i := dimension; i > 0; i-- {
 					next_node = get_next(mut reader)!
 				}
-
-				next_node = get_next(mut reader)!
-				assert next_node.type == nodes.NodeName.init_list_expr, 'incorrect counts'
-
-				var_decl.value = var_decl_init_list_expr(next_node, mut reader)!
-
-				return var_decl
+				if count == dimension + 1 {
+					next_node = get_next(mut reader)!
+					assert next_node.type == nodes.NodeName.init_list_expr, 'incorrect counts'
+					var_decl.value = var_decl_init_list_expr(next_node, mut reader)!
+				}
+			} else {
+				println('unknown var decl')
 			}
-			println('unknown var decl')
 		}
 	}
 	return var_decl
@@ -940,7 +965,9 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			rhs = handle_call_expr(node, mut reader)!
 		}
 		.unexposed_expr {
-			rhs = handle_unexposed(node, mut reader)!
+			// rhs = handle_unexposed(node, mut reader)!
+			next_node := get_next(mut reader)!
+			rhs = handle_expr_rhs(next_node, mut reader)!
 		}
 		.unary_operator {
 			rhs = handle_unary_operator(node, mut reader)!
@@ -951,26 +978,17 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		.binary_operator {
 			rhs = binary_operator(node, mut reader)!
 		}
+		.paren_expr {
+			next_node := get_next(mut reader)!
+			rhs = handle_expr_rhs(next_node, mut reader)!
+		}
+		.member_ref_expr, .array_subscript_expr {
+			rhs = member_subscript_expr(node, mut reader)!
+		}
 		else {
 			rhs = handle_expr_rhs_simple(node, mut reader)!
 		}
 
-	}
-	return rhs
-}
-
-fn handle_unexposed(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
-	mut next_node := get_next(mut reader)!
-
-	mut rhs := nodes.RHS{}
-	match next_node.type {
-		.unexposed_expr {
-			next_node = get_next(mut reader)!
-			rhs = handle_expr_rhs_simple(next_node, mut reader)!
-		}
-		else {
-			rhs = handle_expr_rhs(next_node, mut reader)!
-		}
 	}
 	return rhs
 }
@@ -1044,62 +1062,156 @@ fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
 	return ans
 }
 
+struct State {
+	location int // location in stack i.e. when I reach here I know it is a child
+	position int // position in access list i.e. need to update access in this position
+}
+
+fn member_subscript_expr_pending(node nodes.Node, mut array_stack datatypes.Stack[State], mut steps []nodes.Access, mut reader io.BufferedReader) ! {
+	rhs := handle_expr_rhs(node, mut reader)!
+
+	state := array_stack.pop()!
+	steps[state.position].expr = rhs
+}
+
+fn member_subscript_expr_body(next_node nodes.Node, stack datatypes.Stack[int], mut array_stack datatypes.Stack[State], mut steps []nodes.Access, mut reader io.BufferedReader) ! {
+	mut kind := nodes.AccessKind.member
+	if next_node.type == nodes.NodeName.array_subscript_expr {
+		kind = nodes.AccessKind.subscript
+	} else if next_node.type == nodes.NodeName.paren_expr {
+		kind = nodes.AccessKind.parenthesis
+	}
+
+	mut expr := nodes.AccessExpr{}
+	add_access := match next_node.type {
+		.member_ref_expr {
+			expr = next_node.attributes['name']
+			true
+		}
+		.array_subscript_expr {
+			state := State {
+				location: stack.len()
+				position: steps.len
+			}
+			array_stack.push(state)
+			true
+		}
+		.paren_expr {
+			expr = nodes.MemSubs {
+				steps: []nodes.Access{}
+			}
+			true
+		}
+		.decl_ref_expr {
+			base := handle_expr_rhs_simple(next_node, mut reader)!
+			steps[0].expr = nodes.RHS(base)
+			false
+		}
+		.unexposed_expr {
+			false
+		}
+		else {
+			println('unknown in member_subscript_expr ${next_node}')
+			false
+		}
+	}
+
+	if add_access {
+		access := nodes.Access {
+			kind: kind
+			expr: expr
+		}
+		steps << access
+	}
+}
+
+fn member_subscript_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.MemSubs {
+	mut steps := []nodes.Access{}
+	base := nodes.Access {
+		kind: nodes.AccessKind.base
+	}
+	steps << base
+
+	mut stack := datatypes.Stack[int]{}
+	mut array_subscript_stack := datatypes.Stack[State]{}
+
+	mut next_node := node
+	mut count := node.get_child_count()
+
+	mut current_scope := []nodes.Access{}
+	for {
+		cond := !stack.is_empty() && stack.peek()! == 1 && !array_subscript_stack.is_empty() && stack.len() == array_subscript_stack.peek()!.location + 1
+		if cond {
+			member_subscript_expr_pending(next_node, mut array_subscript_stack, mut steps, mut reader)!
+		} else {
+			member_subscript_expr_body(next_node, stack, mut array_subscript_stack, mut steps, mut reader)!
+		}
+
+		if cond || next_node.type == nodes.NodeName.decl_ref_expr {
+			nested_stmt(0, mut stack)!
+		} else {
+			nested_stmt(count, mut stack)!
+		}
+
+		if stack.is_empty() {
+			break
+		}
+		next_node = get_next(mut reader)!
+		count = next_node.get_child_count()
+	}
+
+	steps << steps.pop_left()
+
+	steps = build_tree(steps)
+	steps.reverse_in_place()
+
+	memsubs := nodes.MemSubs {
+		steps: steps
+	}
+
+	return memsubs
+}
+
+fn build_tree(steps []nodes.Access) []nodes.Access {
+	mut parenthesis_index := -1
+	for i, step in steps {
+		if step.kind == nodes.AccessKind.parenthesis {
+			parenthesis_index = i
+			break
+		}
+	}
+	if parenthesis_index == -1 {
+		return steps
+	}
+
+	mut result := steps[..parenthesis_index].clone()
+
+	mut container := steps[parenthesis_index]
+
+	mut inner := build_tree(steps[parenthesis_index + 1..])
+	inner.reverse_in_place()
+	container.expr.steps = inner
+
+	result << container
+
+	return result
+}
+
 fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 	mut lhs := nodes.LHS{}
 
-	mut deref_level := u8(0)
 	match node.type {
 		.decl_ref_expr {
 			lhs = lhs_decl_ref_expr(node)
 		}
-		.member_ref_expr, .array_subscript_expr { // need to check ->
-			expr := read_from_file(node, mut reader)!
+		.member_ref_expr, .array_subscript_expr {
+			memsubs := member_subscript_expr(node, mut reader)!
 			lhs = nodes.LHS {
-				base: expr.expr
-				type: 'complex'
+				base: memsubs
 			}
 		}
 		.unary_operator {
-			assert node.attributes['op'] == '*', 'lhs unary op is not dereference'
-			deref_level += 1
-
-			mut next_node := get_next(mut reader)!
-			if next_node.type == nodes.NodeName.unexposed_expr {
-				next_node = get_next(mut reader)! // ignoring this cast
-			}
-
-			match next_node.type {
-				.paren_expr {
-					type := next_node.attributes['type']
-					next_node = get_next(mut reader)!
-
-					if next_node.type == nodes.NodeName.binary_operator {
-						binary_op := binary_operator(next_node, mut reader)!
-
-						lhs = nodes.LHS {
-							base: binary_op
-							type: type
-						}
-					} else if next_node.type == nodes.NodeName.decl_ref_expr {
-						lhs = nodes.LHS {
-							base: next_node.attributes['name']
-							type: type
-						}
-					} else {
-						println('unknown lhs node after paren expr')
-					}
-				}
-				.unary_operator {
-					deref_level += 1
-					lhs = handle_expr_lhs(next_node, mut reader)!
-				}
-				else {
-					lhs = nodes.LHS {
-						base: next_node.attributes['name']
-						type: next_node.attributes['type']
-					}
-				}
-			}
+			lhs = unary_op_deref(node, mut reader)!
 		}
 		.paren_expr { // probably ok to ignore parenthesis in this case
 			next_node := get_next(mut reader)!
@@ -1109,7 +1221,9 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			println('unknown for lhs: ${node}')
 		}
 	}
-	lhs.deref_level = deref_level
+	if node.type != nodes.NodeName.unary_operator {
+		lhs.deref_level = u8(0)
+	}
 	return lhs
 }
 
@@ -1154,14 +1268,7 @@ fn handle_expr_rhs_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.
 			next_node := get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 		}
-		.member_ref_expr, .array_subscript_expr {
-			expr := read_from_file(node, mut reader)!
-			rhs = nodes.SimpleRHS {
-				value: expr.expr
-				type: nodes.NodeName.default.str()
-			}
-		}
-		.unary_operator { // a = -6; dereferenced pointer not covered;
+		.unary_operator { // a = -6;
 			next_node := get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 			rhs.value = '-${rhs.value}'
@@ -1273,7 +1380,7 @@ fn get_next(mut reader io.BufferedReader) !nodes.Node {
 }
 
 fn read_expr(start_offset int, end_offset int) !string {
-	file_name := '../examples/c_input/binary_op.c'
+	file_name := '../examples/c_input/decl.c'
 
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
