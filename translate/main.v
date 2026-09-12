@@ -5,57 +5,10 @@ import io
 import generator
 import datatypes
 import nodes
+import scanner
 import regex
 
-const mp := {
-	'default' : nodes.NodeName.default
-	'FunctionDecl': nodes.NodeName.function_decl
-	'CompoundStmt': nodes.NodeName.compound_stmt
-	'DeclStmt': nodes.NodeName.decl_stmt
-	'VarDecl': nodes.NodeName.var_decl
-	'IntegerLiteral': nodes.NodeName.integer_literal
-	'BinaryOperator': nodes.NodeName.binary_operator
-	'UnexposedExpr': nodes.NodeName.unexposed_expr
-	'DeclRefExpr': nodes.NodeName.decl_ref_expr
-	'ReturnStmt': nodes.NodeName.return_stmt
-	'StructDecl': nodes.NodeName.struct_decl
-
-	'FloatingLiteral': nodes.NodeName.floating_literal
-	'CharacterLiteral': nodes.NodeName.character_literal
-	'StringLiteral': nodes.NodeName.string_literal
-
-	'UnaryOperator': nodes.NodeName.unary_operator
-	'ParenExpr': nodes.NodeName.paren_expr
-	'CStyleCastExpr': nodes.NodeName.c_style_cast_expr
-	'ForStmt': nodes.NodeName.for_stmt
-
-	'IfStmt': nodes.NodeName.if_stmt
-	'SwitchStmt': nodes.NodeName.switch_stmt
-	'CaseStmt': nodes.NodeName.case_stmt
-	'BreakStmt': nodes.NodeName.break_stmt
-	'DefaultStmt' : nodes.NodeName.default_stmt
-	'CompoundAssignOperator': nodes.NodeName.compound_assign_operator
-
-	'EnumDecl': nodes.NodeName.enum_decl
-	'EnumConstantDecl': nodes.NodeName.enum_constant_decl
-
-	'ParmDecl': nodes.NodeName.parm_decl
-
-	'FieldDecl': nodes.NodeName.field_decl
-	'TypeRef': nodes.NodeName.type_ref
-	'TypedefDecl' : nodes.NodeName.typedef_decl
-
-	'WhileStmt' : nodes.NodeName.while_stmt
-	'DoStmt' : nodes.NodeName.do_stmt
-
-	'CallExpr' : nodes.NodeName.call_expr
-	'InitListExpr' : nodes.NodeName.init_list_expr
-	'ConditionalOperator' : nodes.NodeName.conditional_operator
-	'ArraySubscriptExpr' : nodes.NodeName.array_subscript_expr
-	'MemberRefExpr' : nodes.NodeName.member_ref_expr
-
-	'ContinueStmt' : nodes.NodeName.continue_stmt
-}
+const file_name := '../examples/c_ast/other.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -64,7 +17,7 @@ fn main() {
 	// }
 
 	// file_name := os.args[1]
-	file_name := '../examples/c_ast/other.txt'
+	// file_name := '../examples/c_ast/other.txt'
 	mut file := os.open(file_name) or {
 		eprintln('Failed to open file "${file_name}": ${err}')
 		return
@@ -82,7 +35,7 @@ fn main() {
 
 fn begin(mut reader io.BufferedReader) ! {
 	for !reader.end_of_stream() {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 		stmt := handle_node(next_node, mut reader)!
 		// println('stmt is ${stmt}')
 	}
@@ -92,11 +45,11 @@ fn handle_compound_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Co
 	mut compound_stmt_stack := datatypes.Stack[int]{}
 	mut count := node.get_child_count()
 
-	nested_stmt(count, mut compound_stmt_stack)!
+	scanner.nested_stmt(count, mut compound_stmt_stack)!
 
 	mut cmpd_node := nodes.CompoundNode{}
 	for !compound_stmt_stack.is_empty() {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 
 	  	if next_node.type == nodes.NodeName.compound_stmt {
 			println('nested braces not supported??')
@@ -104,25 +57,9 @@ fn handle_compound_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Co
 
 		cmpd_node.statements << handle_node(next_node, mut reader)!
 
-		nested_stmt(0, mut compound_stmt_stack)!
+		scanner.nested_stmt(0, mut compound_stmt_stack)!
 	}
 	return cmpd_node
-}
-
-fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !bool {
-	if !compound_stmt_stack.is_empty() {
-		mut top := compound_stmt_stack.pop()!
-		top -= 1
-		compound_stmt_stack.push(top)
-	}
-
-	compound_stmt_stack.push(child_count)
-
-	for !compound_stmt_stack.is_empty() && compound_stmt_stack.peek()! == 0 {
-		compound_stmt_stack.pop()!
-	}
-
-	return !compound_stmt_stack.is_empty()
 }
 
 fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
@@ -188,22 +125,22 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 			ans = handle_call_expr(node, mut reader)!
 		}
 		.return_stmt {
-			ans = handle_return_stmt(node, mut reader)!
+			ans = handle_return_stmt(mut reader)!
 		}
 		.c_style_cast_expr { // this should become a comment. Maybe i could have a separate comment node
-			ans = read_from_file(node, mut reader)!
+			ans = scanner.read_from_file(node, file_name, mut reader)!
 		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
-			skip_node(node, mut reader)!
+			scanner.skip_node(node, mut reader)!
 		}
 	}
 	println('read node: ${ans}')
 	return ans
 }
 
-fn handle_return_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.ReturnNode {
-	next_node := get_next(mut reader)!
+fn handle_return_stmt(mut reader io.BufferedReader) !nodes.ReturnNode {
+	next_node := scanner.get_next(mut reader)!
 
 	rhs := handle_expr_rhs(next_node, mut reader)!
 
@@ -217,10 +154,10 @@ fn handle_return_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Retu
 fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCall {
 	count := node.get_child_count()
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.unexposed_expr
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.decl_ref_expr
 
 	return_type := next_node.attributes['type'].all_before('(').trim(' ')
@@ -247,7 +184,7 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 
 	mut params := []nodes.CallParam{}
 	for i := 0; i < count - 1; i++ {
-		next_node = get_next(mut reader)!
+		next_node = scanner.get_next(mut reader)!
 		mut call_param := get_call_param(next_node, mut reader)!
 		call_param.expected_type = param_type_list[i]
 		params << call_param
@@ -261,7 +198,7 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 fn get_call_param(node nodes.Node, mut reader io.BufferedReader) !nodes.CallParam {
 	mut next_node := node
 	if node.type == nodes.NodeName.unexposed_expr {
-		next_node = get_next(mut reader)!
+		next_node = scanner.get_next(mut reader)!
 	}
 	rhs := handle_expr_rhs(next_node, mut reader)!
 
@@ -276,14 +213,14 @@ fn handle_while_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.While
 	count := node.get_child_count()
 	assert count == 2, 'while stmt should have 2 children'
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	if next_node.type == nodes.NodeName.binary_operator && next_node.attributes['name'] == '=' {
 		println('WARNING: if stmt has = in condition')
 	}
 
 	while_cond := handle_expr_rhs(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader)!
 
 	ans := nodes.WhileNode {
@@ -311,10 +248,10 @@ fn handle_do_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.WhileNod
 	count := node.get_child_count()
 	assert count == 2, 'do stmt should have 2 children'
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	if next_node.type == nodes.NodeName.binary_operator && next_node.attributes['name'] == '=' {
 		println('WARNING: if stmt has = in condition')
 	}
@@ -342,8 +279,8 @@ fn handle_typedef_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Typ
 		println('callback typedef decl?')
 	}
 
-	for i in 0 .. count {
-		next_node := get_next(mut reader)!
+	for _ in 0 .. count {
+		next_node := scanner.get_next(mut reader)!
 		assert next_node.type == nodes.NodeName.parm_decl
 	}
 
@@ -365,7 +302,7 @@ fn handle_struct_field(node nodes.Node, mut reader io.BufferedReader) !nodes.Str
 	}
 
 	if count == 1 {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 	}
 
 	field := nodes.StructField {
@@ -380,8 +317,8 @@ fn handle_struct_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Stru
 	count := node.get_child_count()
 
 	mut fields := []nodes.StructField{}
-	for i in 0 .. count {
-		next_node := get_next(mut reader)!
+	for _ in 0 .. count {
+		next_node := scanner.get_next(mut reader)!
 		assert next_node.type == nodes.NodeName.field_decl
 		field := handle_struct_field(next_node, mut reader)!
 		fields << field
@@ -403,7 +340,7 @@ fn handle_enum_const_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.
 	}
 
 	if count == 1 {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 		const_node.value = next_node.attributes['value']
 	} else if count > 1 {
 		println('unknown enum declaration')
@@ -419,8 +356,8 @@ fn handle_enum_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.EnumNo
 
 	mut consts := []nodes.EnumConstNode{}
 	mut next_node := nodes.Node{}
-	for i in 0 .. count {
-		next_node = get_next(mut reader)!
+	for _ in 0 .. count {
+		next_node = scanner.get_next(mut reader)!
 		assert next_node.type == nodes.NodeName.enum_constant_decl
 		const_node := handle_enum_const_decl(next_node, mut reader)!
 		consts << const_node
@@ -449,14 +386,14 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Fu
 	exists_body := node.get_child_count() - count > 0
 
 	for ; count > 0; count-- {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 
 		param := nodes.ParamNode {
 			name: next_node.attributes['name']
 			type: next_node.attributes['type']
 		}
 		for cou := next_node.get_child_count(); cou > 0; cou-- {
-			get_next(mut reader)! // not needed yet
+			scanner.get_next(mut reader)! // not needed yet
 		}
 
 		params << param
@@ -469,8 +406,8 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Fu
 		return func_node
 	}
 
-	return_type := node.attributes['return']
-	next_node := get_next(mut reader)!
+	// return_type := node.attributes['return']
+	next_node := scanner.get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.compound_stmt
 
 	cmpd_stmt := handle_compound_stmt(next_node, mut reader)!
@@ -480,22 +417,11 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Fu
 	return func_node
 }
 
-fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
-	mut count := node.get_child_count()
-	mut stack := datatypes.Stack[int]{}
-
-	for nested_stmt(count, mut stack)! {
-		print('skipping... ')
-		next_node := get_next(mut reader)!
-		count = next_node.get_child_count()
-	}
-}
-
 fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.IfNode {
 	println('reached if stmt')
 	mut branches := []nodes.IfBranch{}
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	mut if_branch := get_if_branch(next_node, mut reader)!
 	branches << if_branch
 
@@ -503,10 +429,10 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.IfNode {
 
 	if node.get_child_count() == 3 {
 		for {
-			next_node = get_next(mut reader)!
+			next_node = scanner.get_next(mut reader)!
 
 			if next_node.type == nodes.NodeName.if_stmt {
-				next_node = get_next(mut reader)!
+				next_node = scanner.get_next(mut reader)!
 				branches << get_if_branch(next_node, mut reader)!
 				continue
 			}
@@ -532,7 +458,7 @@ fn get_if_branch(node nodes.Node, mut reader io.BufferedReader) !nodes.IfBranch 
 	}
 	if_cond := handle_expr_rhs(node, mut reader)!
 
-	next_node := get_next(mut reader)!
+	next_node := scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader)!
 
 	if_branch := nodes.IfBranch {
@@ -548,7 +474,7 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Swit
   	mut count := node.get_child_count()
    	assert count == 2, 'not a typical switch. Has ${count} children'
 
-    mut next_node := get_next(mut reader)!
+    mut next_node := scanner.get_next(mut reader)!
    	rhs := handle_expr_rhs(next_node, mut reader)!
 
 	mut switch_node := nodes.SwitchNode {
@@ -556,18 +482,18 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Swit
 	}
 	println('CASE ${switch_node.controlling_expr} OF')
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
   	assert next_node.type == nodes.NodeName.compound_stmt
 
    	mut stack := datatypes.Stack[int]{}
 	count = next_node.get_child_count()
-	nested_stmt(count, mut stack)!
+	scanner.nested_stmt(count, mut stack)!
 
 	mut cur_case_node := nodes.CaseNode{}
 	mut first := true
 
 	for !stack.is_empty() {
-		next_node = get_next(mut reader)!
+		next_node = scanner.get_next(mut reader)!
 		match next_node.type {
 			.case_stmt {
 				if !first {
@@ -591,7 +517,7 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Swit
 					}
 					switch_node.cases << cur_case_node
 				}
-				next_node = get_next(mut reader)!
+				next_node = scanner.get_next(mut reader)!
 
 				mut default := nodes.CompoundNode{}
 				if next_node.type == nodes.NodeName.compound_stmt {
@@ -611,7 +537,7 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.Swit
 			}
 		}
 
-		nested_stmt(0, mut stack)!
+		scanner.nested_stmt(0, mut stack)!
 	}
 	switch_node.cases << cur_case_node
 
@@ -624,13 +550,13 @@ fn handle_case_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.CaseNo
 	println('case stmt')
 	assert node.get_child_count() == 2, 'case stmt with ${node.attributes['children']} childern. Expected 2.'
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	if next_node.type == nodes.NodeName.unexposed_expr {
-		next_node = get_next(mut reader)!
+		next_node = scanner.get_next(mut reader)!
 	}
 	simple_rhs := handle_expr_rhs_simple(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader)!
 
 	ans := nodes.CaseNode {
@@ -648,10 +574,10 @@ fn get_for_inits(node nodes.Node, mut reader io.BufferedReader) ![]nodes.Init {
 		.binary_operator {
 			name := node.attributes['name']
 			if name == ',' {
-				mut next_node := get_next(mut reader)!
+				mut next_node := scanner.get_next(mut reader)!
 				inits << get_for_inits(next_node, mut reader)!
 
-				next_node = get_next(mut reader)!
+				next_node = scanner.get_next(mut reader)!
 				inits << get_for_inits(next_node, mut reader)!
 			} else if name == '=' {
 				inits << binary_operator_assign(node, mut reader)!
@@ -677,10 +603,10 @@ fn get_for_incs(node nodes.Node, mut reader io.BufferedReader) ![]nodes.Incremen
 		.binary_operator {
 			name := node.attributes['name']
 			if name == ',' {
-				mut next_node := get_next(mut reader)!
+				mut next_node := scanner.get_next(mut reader)!
 				incs << get_for_incs(next_node, mut reader)!
 
-				next_node = get_next(mut reader)!
+				next_node = scanner.get_next(mut reader)!
 				incs << get_for_incs(next_node, mut reader)!
 			} else {
 				println('unknown for init binary operator: `${name}`.')
@@ -704,11 +630,11 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.ForNode
 	assert count == 4, 'for stmt wth ${count} children is not supported'
 
 	// init part of for stmt
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	init := get_for_inits(next_node, mut reader)!
 
 	// condition part of for stmt
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.binary_operator, 'error in for stmt cond: only binary_operator is supported'
 
 	for_ops := ['<','>','>=','<=']
@@ -722,11 +648,11 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.ForNode
 	expr := binary_operator(next_node, mut reader)!
 
 	// update part
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	incs := get_for_incs(next_node, mut reader)!
 
 	// body of for stmt
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader)!
 
 	fr := nodes.ForNode {
@@ -744,7 +670,7 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 	oper := node.attributes['op']
 	pos := node.attributes['pos']
 
-	next_node := get_next(mut reader)!
+	next_node := scanner.get_next(mut reader)!
 	var := handle_expr_rhs(next_node, mut reader)!
 
 	op := nodes.UnaryOp {
@@ -764,15 +690,15 @@ fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 
 	mut lhs := nodes.LHS{}
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	if next_node.type == nodes.NodeName.unexposed_expr {
-		next_node = get_next(mut reader)! // ignoring this cast
+		next_node = scanner.get_next(mut reader)! // ignoring this cast
 	}
 
 	match next_node.type {
 		.paren_expr {
 			type := next_node.attributes['type']
-			next_node = get_next(mut reader)!
+			next_node = scanner.get_next(mut reader)!
 
 			if next_node.type == nodes.NodeName.binary_operator {
 				binary_op := binary_operator(next_node, mut reader)!
@@ -812,7 +738,7 @@ fn handle_decl_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.DeclNo
 
 	mut vars := []nodes.VarDecl{}
 	for _ in 0 .. count {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 
 		match next_node.type {
 			.var_decl {
@@ -860,7 +786,7 @@ fn handle_init_list_matrix(node nodes.Node, mut reader io.BufferedReader) !nodes
 	count := node.get_child_count()
 
 	for _ in 0 .. count {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 
 		if next_node.type == nodes.NodeName.init_list_expr {
 			nested := handle_init_list_matrix(next_node, mut reader,)!
@@ -886,10 +812,10 @@ fn var_decl_init_list_expr(node nodes.Node, mut reader io.BufferedReader) !nodes
 		init_node = handle_init_list_matrix(node, mut reader)!
 	} else if type.contains('struct') {
 		println('unsuppported declaration of struct')
-		skip_node(node, mut reader)!
+		scanner.skip_node(node, mut reader)!
 	} else {
 		println('unknown init_list_expr in var_decl_init_complex')
-		skip_node(node, mut reader)!
+		scanner.skip_node(node, mut reader)!
 	}
 
 	return init_node
@@ -906,7 +832,7 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 			is_struct := node.attributes['type'].contains('struct')
 			callback := is_callback(node.attributes['type'])
 
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			if callback || is_struct || (next_node.type != nodes.NodeName.string_literal && is_arr) {
 				return var_decl  // eg. int g[6]; not to get 6 as rhs
 			}
@@ -917,12 +843,12 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 		2 {
 			is_array := node.attributes['type'].contains('[')
 
-			mut next_node := get_next(mut reader)!
+			mut next_node := scanner.get_next(mut reader)!
 			if next_node.type != nodes.NodeName.type_ref && next_node.type != nodes.NodeName.integer_literal {
 				println('unknown var_decl_init_complex 1st')
 			}
 
-			next_node = get_next(mut reader)!
+			next_node = scanner.get_next(mut reader)!
 			if next_node.type == nodes.NodeName.integer_literal {
 				if is_array { // eg. int matrix[3][4]
 					return var_decl
@@ -940,10 +866,10 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 
 				mut next_node := node
 				for i := dimension; i > 0; i-- {
-					next_node = get_next(mut reader)!
+					next_node = scanner.get_next(mut reader)!
 				}
 				if count == dimension + 1 {
-					next_node = get_next(mut reader)!
+					next_node = scanner.get_next(mut reader)!
 					assert next_node.type == nodes.NodeName.init_list_expr, 'incorrect counts'
 					var_decl.value = var_decl_init_list_expr(next_node, mut reader)!
 				}
@@ -966,7 +892,7 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		}
 		.unexposed_expr {
 			// rhs = handle_unexposed(node, mut reader)!
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs(next_node, mut reader)!
 		}
 		.unary_operator {
@@ -979,7 +905,7 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			rhs = binary_operator(node, mut reader)!
 		}
 		.paren_expr {
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs(next_node, mut reader)!
 		}
 		.member_ref_expr, .array_subscript_expr {
@@ -994,10 +920,10 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 }
 
 fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.AssignNode {
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	lhs := handle_expr_lhs(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	mut rhs := handle_expr_rhs(next_node, mut reader)!
 
 	ans := nodes.AssignNode {
@@ -1011,7 +937,7 @@ fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.
 
 fn binary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryOp {
 	if node.type == nodes.NodeName.paren_expr {
-		next_node := get_next(mut reader)!
+		next_node := scanner.get_next(mut reader)!
 		return binary_operator(next_node, mut reader)!
 	} else if node.type != nodes.NodeName.binary_operator {
 		value := handle_expr_rhs(node, mut reader)!
@@ -1023,10 +949,10 @@ fn binary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryO
 
 	op := node.attributes['name']
 
-	mut next_node := get_next(mut reader)!
+	mut next_node := scanner.get_next(mut reader)!
 	left := binary_operator(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	right := binary_operator(next_node, mut reader)!
 
 	expr := nodes.BinaryOp {
@@ -1036,30 +962,6 @@ fn binary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.BinaryO
 	}
 
 	return expr
-}
-
-fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
-	txt := node.attributes['offsets']
-	println('reading from file: ${txt}')
-
-	skip_node(node, mut reader)!
-
-	println('expression end reached')
-
-	query := r'^(\d+)-(\d+)$'
-	mut re := regex.regex_opt(query) or { panic(err) }
-	re.match_string(txt)
-
-	start_offset := re.get_group_by_id(txt, 0).int()
-	end_offset := re.get_group_by_id(txt, 1).int()
-
-	expr := read_expr(start_offset, end_offset)!
-
-	mut ans := nodes.Expr {
-		expr: expr
-	}
-
-	return ans
 }
 
 struct State {
@@ -1138,7 +1040,6 @@ fn member_subscript_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.M
 	mut next_node := node
 	mut count := node.get_child_count()
 
-	mut current_scope := []nodes.Access{}
 	for {
 		cond := !stack.is_empty() && stack.peek()! == 1 && !array_subscript_stack.is_empty() && stack.len() == array_subscript_stack.peek()!.location + 1
 		if cond {
@@ -1148,15 +1049,15 @@ fn member_subscript_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.M
 		}
 
 		if cond || next_node.type == nodes.NodeName.decl_ref_expr {
-			nested_stmt(0, mut stack)!
+			scanner.nested_stmt(0, mut stack)!
 		} else {
-			nested_stmt(count, mut stack)!
+			scanner.nested_stmt(count, mut stack)!
 		}
 
 		if stack.is_empty() {
 			break
 		}
-		next_node = get_next(mut reader)!
+		next_node = scanner.get_next(mut reader)!
 		count = next_node.get_child_count()
 	}
 
@@ -1214,7 +1115,7 @@ fn handle_expr_lhs(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			lhs = unary_op_deref(node, mut reader)!
 		}
 		.paren_expr { // probably ok to ignore parenthesis in this case
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			lhs = handle_expr_lhs(next_node, mut reader)!
 		}
 		else {
@@ -1265,21 +1166,21 @@ fn handle_expr_rhs_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.
 			}
 		}
 		.unexposed_expr {
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 		}
 		.unary_operator { // a = -6;
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 			rhs.value = '-${rhs.value}'
 		}
 		.paren_expr { // this should be ok
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 			rhs.value = '(${rhs.value})'
 		}
 		.c_style_cast_expr {
-			next_node := get_next(mut reader)!
+			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 		}
 		else {
@@ -1294,7 +1195,7 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 	count := node.get_child_count()
 	assert count == 3, 'conditional op does not have 3 children'
 
-	mut next_node := get_next(mut reader)! 	// can be parenthesis then conditional op
+	mut next_node := scanner.get_next(mut reader)! 	// can be parenthesis then conditional op
 
 	mut cond := nodes.Cond{}
 	match next_node.type {
@@ -1307,13 +1208,13 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 		}
 		.paren_expr {
 			println('please refactor..')
-			skip_node(next_node, mut reader)!
-			next_node = get_next(mut reader)!
+			scanner.skip_node(next_node, mut reader)!
+			next_node = scanner.get_next(mut reader)!
 
-			skip_node(next_node, mut reader)!
-			next_node = get_next(mut reader)!
+			scanner.skip_node(next_node, mut reader)!
+			next_node = scanner.get_next(mut reader)!
 
-			skip_node(next_node, mut reader)!
+			scanner.skip_node(next_node, mut reader)!
 			return nodes.Conditional{}
 		}
 		else {
@@ -1322,10 +1223,10 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 		}
 	}
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	rhs_true := handle_expr_rhs(next_node, mut reader)!
 
-	next_node = get_next(mut reader)!
+	next_node = scanner.get_next(mut reader)!
 	rhs_false := handle_expr_rhs(next_node, mut reader)!
 
 	conditional := nodes.Conditional {
@@ -1335,67 +1236,4 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 	}
 
 	return conditional
-}
-
-fn get_node_info(line string) nodes.Node {
-	txt := line.trim(' ') // remove later
-	println('translating line: ${txt}')
-
-  	query := r'^([A-Za-z]+)((?:\s+[A-Za-z]+=`[^`]*`)*\s+)$'
-   	mut re := regex.regex_opt(query) or { panic(err) }
-
-    start, end := re.match_string(txt)
-
-    node_num := mp[re.get_group_by_id(txt, 0)]
-
- 	mut node := nodes.Node{
-  		type: node_num
-  	}
-   	get_attr(mut node, re.get_group_by_id(txt, 1))
-
-	return node
-}
-
-fn get_attr(mut node nodes.Node, txt string) {
-  	query := r'([A-Za-z]+)=`([^`]*)`'
-
-   	mut re := regex.regex_opt(query) or { panic(err) }
-    matches := re.find_all_str(txt)
-    for m in matches {
-    	mut pair_re := regex.regex_opt(query) or { panic(err) }
-
-    	pair_re.match_string(m)
-
-     	key := pair_re.get_group_by_id(m, 0)
-      	value := pair_re.get_group_by_id(m, 1)
-
-       	node.attributes[key] = value
-    }
-}
-
-fn get_next(mut reader io.BufferedReader) !nodes.Node {
-	line := reader.read_line()!
-	next_node := get_node_info(line)
-	return next_node
-}
-
-fn read_expr(start_offset int, end_offset int) !string {
-	file_name := '../examples/c_input/decl.c'
-
-	mut file := os.open(file_name) or {
-		eprintln('Failed to open file "${file_name}": ${err}')
-		return error('unable to open file')
-	}
-	defer {
-		file.close()
-	}
-
-	file.seek(start_offset, .start)!
-
-	length := end_offset - start_offset
-	mut buf := []u8{len: length}
-
-	file.read(mut buf)!
-	println('read expr: ${buf.bytestr()}')
-	return buf.bytestr()
 }
