@@ -6,7 +6,7 @@ import lowerer
 import os
 import io
 
-const file_name := '../examples/c_ast/other.txt'
+const file_name := '../examples/c_ast/basics.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -36,6 +36,7 @@ fn begin(mut reader io.BufferedReader) ! {
 		next_node := scanner.get_next(mut reader)!
 		c_node := parser.handle_node(next_node, mut reader)!
 		println('node is: ${c_node}')
-		lowerer.lower(c_node)
+		mut ctx := lowerer.Context{}
+		lowerer.lower(c_node, mut ctx)
 	}
 }
