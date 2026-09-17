@@ -94,5 +94,21 @@ pub mut:
     value ?Expression
 }
 
+// corresponds to nodes.FuncCall
+pub struct FunctionCall {
+pub:
+	name string
+	cast CastType
+pub mut:
+	params []CallParameter
+}
+
+// if cast type is included in Expression then above i can have just list of Expression instead of CallParameter
+pub struct CallParameter {
+pub mut:
+	argument Expression
+	// cast CastType
+}
+
 // same as RHS
-pub type Expression = SimpleExpression | BinaryExpression
+pub type Expression = SimpleExpression | BinaryExpression | FunctionCall

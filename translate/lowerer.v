@@ -105,7 +105,7 @@ fn get_cast_type(type string, expected_type string) oberon_nodes.CastType {
 	if type == expected_type {
 		return oberon_nodes.CastType.none
 	}
-
+// give warning if not good cast
 	if type == 'int' {
 		if expected_type == 'char' {
 			return oberon_nodes.CastType.int_to_char
@@ -134,12 +134,34 @@ fn lower_var_decl_rhs(var_decl_rhs nodes.RHS, expected_type string) oberon_nodes
 		nodes.BinaryOp {
 			ans = binary_op_to_binary_expression(var_decl_rhs, expected_type)
 		}
+		nodes.FuncCall {
+			ans = func_call_to_function_call(var_decl_rhs, expected_type)
+		}
 		else {
 			println('unknown rhs lowering type ${var_decl_rhs}')
 		}
 	}
 
 	return ans
+}
+
+fn func_call_to_function_call(node nodes.FuncCall, expected_type string) oberon_nodes.FunctionCall {
+	mut function_call := oberon_nodes.FunctionCall {
+		name: node.name
+		cast: get_cast_type(node.return_type, expected_type)
+	}
+
+	mut params := []oberon_nodes.CallParameter{}
+	for param in node.params {
+		expr := lower_var_decl_rhs(param.argument, param.expected_type)
+		prm := oberon_nodes.CallParameter {
+			argument: expr
+		}
+		params << prm
+	}
+
+	function_call.params = params
+	return function_call
 }
 
 fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type string) oberon_nodes.BinaryExpression {
