@@ -91,7 +91,7 @@ pub fn get_next(mut reader io.BufferedReader) !nodes.Node {
 
 fn get_node_info(line string) nodes.Node {
 	txt := line.trim(' ') // remove later
-	println('translating line: ${txt}')
+	// println('translating line: ${txt}')
 
   	query := r'^([A-Za-z]+)((?:\s+[A-Za-z]+=`[^`]*`)*\s+)$'
    	mut re := regex.regex_opt(query) or { panic(err) }
