@@ -112,7 +112,6 @@ pub:
    	left ?&BinaryOp
     right ?&BinaryOp
     value ?RHS
-    //type info about value?
 }
 
 pub struct SwitchNode {
@@ -147,14 +146,10 @@ pub mut:
 	deref_level u8
 }
 
-// pub struct Deref {
-// 	base RHSSi
-// 	deref_level u8
-// }
-
 pub struct MemSubs {
 pub mut:
 	steps []Access // first is base
+	type string // duplicated for LHS, but needed for RHS
 }
 
 pub type AccessExpr = RHS | string | MemSubs

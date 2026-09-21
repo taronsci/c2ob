@@ -3,10 +3,11 @@ module main
 import parser
 import scanner
 import lowerer
+import nodes
 import os
 import io
 
-const file_name := '../examples/c_ast/basics.txt'
+const file_name := '../examples/c_ast/decl.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -26,17 +27,38 @@ fn main() {
 
 	mut reader := io.new_buffered_reader(reader: file)
 	begin(mut reader) or {
+		println('error: ${err}')
 		println('end of file')
 		return
 	}
 }
 
 fn begin(mut reader io.BufferedReader) ! {
-	for !reader.end_of_stream() {
+	// mut c_nodes := []nodes.IRNode{}
+
+	mut struct_context := parser.StructContext{}
+	for {
+		reader.peek(1) or {
+			if reader.end_of_stream() {
+				break
+			}
+			println('Unknown error: "${err}"')
+			println('Stopping execution')
+			return
+		}
+
 		next_node := scanner.get_next(mut reader)!
-		c_node := parser.handle_node(next_node, mut reader)!
+		c_node := parser.handle_node(next_node, mut reader, mut struct_context)!
 		println('node is: ${c_node}')
+		// c_nodes << c_node
+
 		mut ctx := lowerer.Context{}
 		lowerer.lower(c_node, mut ctx)
 	}
+
+	println('Finished parsing file.\nStarting Analysis')
+	println('Finished Analysis.\nStarting Lowering')
+
+	// mut ctx := lowerer.Context {}
+	// lowerer.lower_nodes(c_nodes, mut ctx)
 }
