@@ -1,14 +1,15 @@
 module oberon_nodes
 
 pub enum BasicType {
-	boolean
-	char
-	shortint
-	integer
-	longint
-	real
-	longreal
-	set
+	boolean // 1
+	char // 1
+	shortint // 1
+	integer // 2
+	longint // 4
+	hugeint // 8
+	real // 4
+	longreal // 8
+	set // 4
 }
 
 pub fn (t BasicType) write() string {
@@ -16,21 +17,25 @@ pub fn (t BasicType) write() string {
 }
 
 pub struct ArrayType {
+pub:
 	length []string
 	type Type
 }
 
 pub struct RecordType {
+pub:
 	fields []VarDecl
 }
 
 pub struct PointerType {
+pub:
 	type Type
 }
 
 pub struct ProcedureType {
+pub:
 	params []VarDecl
-	return_type Type
+	return_type ?Type
 }
 
 // qualident = [ident "."] ident.
@@ -43,7 +48,7 @@ pub:
 pub enum Scope {
 	private
 	readonly // -
-	readwrite // *
+	readwrite // public *
 }
 
 // identdef = ident ["*"].
@@ -55,12 +60,15 @@ pub mut:
 
 // ConstantDeclaration = identdef "=" ConstExpr
 pub struct ConstDecl {
+pub:
 	identdef IdentDef
+pub mut:
 	const_expr string // should probably be changed later
 }
 
 // this is for TYPE section
 pub struct TypeDecl {
+pub:
 	identdef IdentDef
 	type Type
 }
@@ -79,7 +87,7 @@ pub enum CastType {
 pub struct VarDecl {
 pub mut:
 	identdef IdentDef
-	type Type
+	type Type // if type is defined in TYPE section then the return can be qualident
 }
 
 // corresponds to nodes.SimpleRHS
@@ -121,7 +129,7 @@ pub type DesignatorBase = Qualident | MemSubs // no Binary Op, was for pointer a
 pub struct Designator {
 pub:
 	base DesignatorBase
-	symbol_name string // this is needed for qualident. not sure if this is needed for MemSubs, need to check C code
+	symbol_name string // this is needed for qualident. not sure if this is needed for MemSubs, need to check C code (probably not)
 pub mut:
 	deref_level u8 // need to think about pointer stuff, but I probably don't need this
 }
