@@ -1,91 +1,128 @@
 module generator
 
 import nodes
+import oberon_nodes
 
-
-pub fn function_decl(node nodes.FuncNode) {
-	mut str := '('
-	for param in node.params {
-		str = '${str}${param.name} : ${param.type}; '
+pub fn generate_const_section(consts []oberon_nodes.ConstDecl) string {
+	if consts.len == 0 {
+		return ''
 	}
-	if node.params.len != 0 {
-		str = '${str[..str.len - 2]}'
+
+	mut out := 'CONST\n'
+
+	for decl in consts {
+		out += '\t${generate_ident_def(decl.identdef)} = ${decl.const_expr};\n'
 	}
-	str = '${str})'
 
-	println('PROCEDURE ${node.name} ${str} : ${node.return}')
+	return out
 }
 
-pub fn func_call(node nodes.FuncCall) {
-	println('calling function ${node}')
+pub fn generate_var_section(vars []oberon_nodes.VarDecl) string {
+	if vars.len == 0 {
+		return ''
+	}
+
+	mut out := 'VAR\n'
+
+	for v in vars {
+		out += '\t${generate_ident_def(v.identdef)}: ${generate_type(v.type)};\n'
+	}
+
+	return out
 }
 
-pub fn var_decl(node nodes.VarDecl) {
-	println('VAR DECL: ${node}')
+pub fn generate_type_section(types []oberon_nodes.TypeDecl) string {
+	if types.len == 0 {
+		return ''
+	}
+
+	mut out := 'TYPE\n'
+
+	for decl in types {
+		out += '\t${generate_ident_def(decl.identdef)} = ${generate_type(decl.type)};\n'
+	}
+
+	return out
 }
 
-pub fn compound_stmt_start() {
-	println('BEGIN')
+fn generate_ident_def(ident oberon_nodes.IdentDef) string {
+	mut ans := '${ident.name}'
+	match ident.scope {
+		.readwrite {
+			ans = '${ans}*'
+		}
+		.readonly {
+			ans = '${ans}-'
+		}
+		.private{}
+	}
+
+	return ans
 }
 
-pub fn compound_stmt_end(suffix string) {
-	println('END${suffix}')
+fn generate_type(typ oberon_nodes.Type) string {
+	return match typ {
+		oberon_nodes.BasicType {
+			typ.write()
+		}
+		oberon_nodes.Qualident {
+			generate_qualident(typ)
+		}
+		oberon_nodes.ArrayType {
+			generate_array_type(typ)
+		}
+		oberon_nodes.RecordType {
+			generate_record_type(typ)
+		}
+		oberon_nodes.PointerType {
+			'POINTER TO ${generate_type(typ.type)}'
+		}
+		oberon_nodes.ProcedureType {
+			generate_procedure_type(typ)
+		}
+	}
 }
 
-pub fn for_stmt(node nodes.ForNode) {
-	// println('FOR ${init_var.lhs.base} := ${init_val} TO ... BY ... DO')
-	println('FOR ${node}')
-	// if vars.len != 0 && vars[0].lhs.base != unary_op.variable {
-	// 	println('maybe not a good oberon for')
-	// }
-	// if vars.len == 0 {
-	// 	println('no init vars given to for generator')
-	// } else {
-	//  	generator.for_stmt(vars, unary_op)
-	// }
+fn generate_qualident(qual oberon_nodes.Qualident) string {
+	if module_name := qual.module_name {
+		return '${module_name}.${qual.name}'
+	}
+
+	return qual.name
 }
 
-//probably don't need this by itself
-pub fn expr(node nodes.BinaryOp) {
-	println('generating expression. To be read from:\n ${node}')
+fn generate_array_type(array oberon_nodes.ArrayType) string {
+	return 'ARRAY ${array.length.join(', ')} OF ${generate_type(array.type)}'
 }
 
-pub fn assign(node nodes.AssignNode) {
-	println('assign op: ${node}')
+fn generate_record_type(record oberon_nodes.RecordType) string {
+	mut out := 'RECORD\n'
+
+	for field in record.fields {
+		out += '\t${generate_ident_def(field.identdef)}: ${generate_type(field.type)};\n'
+	}
+
+	out += 'END'
+
+	return out
 }
 
-pub fn unary(node nodes.UnaryOp) {
-	println('unary op: ${node}')
-}
+fn generate_procedure_type(proc oberon_nodes.ProcedureType) string {
+	mut out := 'PROCEDURE('
 
-pub fn enm(node nodes.EnumNode) {
-	println('enum ${node}')
-}
+	for i, param in proc.params {
+		if i > 0 {
+			out += '; '
+		}
 
-pub fn strct(node nodes.StructNode) {
-	println('struct ${node}')
-}
+		out += '${generate_ident_def(param.identdef)}: ${generate_type(param.type)}'
+	}
 
-pub fn typedef(node nodes.TypedefNode) {
-	println('typedef ${node}')
-}
+	out += ')'
 
-pub fn while(node nodes.BinaryOp) {
-	println('WHILE ${node} DO')
-}
+	if return_type := proc.return_type {
+		out += ': ${generate_type(return_type)}'
+	}
 
-pub fn repeat() {
-	println('REPEAT')
-}
-
-pub fn until(node nodes.BinaryOp) {
-	println('UNTIL ~(${node});')
-}
-
-pub fn return(node nodes.ReturnNode) {
-	println('RETURN ${node}')
-}
-
-pub fn if_stmt(node nodes.IfNode) {
-	println('IF ... ${node}')
+	return out
 }
