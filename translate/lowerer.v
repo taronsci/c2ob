@@ -225,10 +225,20 @@ fn to_oberon_type(type string) oberon_nodes.Type {
 		return basic
 	}
 
+	if index := type.index('[') {
+		base_type := to_oberon_type(type[..index])
+		return oberon_nodes.ArrayType {
+			length: extract_indices(type[index..])
+			type: base_type
+		}
+	}
+
 	if type.contains('struct') {
 		mut temp := type[7..]
 		if type.contains('*') {
 			temp = temp[..temp.len - 2]
+		} else {
+			temp = '${temp}Desc'
 		}
 		return oberon_nodes.Qualident {
 			name: temp
@@ -238,14 +248,6 @@ fn to_oberon_type(type string) oberon_nodes.Type {
 	if type.contains('enum') {
 		return oberon_nodes.Qualident {
 			name: type.all_after('enum ')
-		}
-	}
-
-	if index := type.index('[') {
-		base_type := to_oberon_type(type[..index])
-		return oberon_nodes.ArrayType {
-			length: extract_indices(type[index..])
-			type: base_type
 		}
 	}
 
@@ -537,8 +539,7 @@ fn lower_var_decl_lhs(var_decl_lhs nodes.LHS, mut ctx Context) oberon_nodes.VarD
 			name: symb.get_name()
 			// scope:
 		}
-		type : mp[var_decl_lhs.type] // this is if its a basic type
-		// in case of array, pointerm record, this part should be different
+		type : to_oberon_type(var_decl_lhs.type)
 	}
 
 	return decl
