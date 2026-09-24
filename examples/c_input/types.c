@@ -1,10 +1,10 @@
-typedef unsigned long blah;
+typedef int anInteger;
 typedef int (*Callback)(int);
 
 enum Color {
-    RED = 1,
-    GREEN,
-    BLUE = 10,
+    RED,
+    GREEN = 5,
+    BLUE
 };
 
 struct Point {
@@ -23,7 +23,7 @@ struct Node {
     struct Node *next;
     struct Point point;
     enum Color color;
-    blah number;
+    anInteger number;
 };
 
 int main(void){}

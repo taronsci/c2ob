@@ -1,28 +1,27 @@
-TypedefDecl name="blah" underlying="unsigned long" children="0"
-TypedefDecl name="Callback" underlying="int (*)(int)" children="1"
-  ParmDecl type="int" children="0"
-EnumDecl name="Color" type="enum Color" children="3"
-  EnumConstantDecl name="RED" type="int" children="1"
-    IntegerLiteral type="int" value="1" children="0"
-  EnumConstantDecl name="GREEN" type="int" children="0"
-  EnumConstantDecl name="BLUE" type="int" children="1"
-    IntegerLiteral type="int" value="10" children="0"
-StructDecl name="Point" type="struct Point" children="2"
-  FieldDecl name="x" type="int" children="0"
-  FieldDecl name="y" type="int" children="0"
-UnionDecl name="Number" type="union Number" children="2"
-  FieldDecl name="i" type="int" children="0"
-  FieldDecl name="f" type="float" children="0"
-StructDecl name="Node" type="struct Node" children="6"
-  FieldDecl name="id" type="const int" children="0"
-  FieldDecl name="value" type="int" children="0"
-  FieldDecl name="next" type="struct Node *" children="1"
-    TypeRef name="struct Node" type="struct Node" children="0"
-  FieldDecl name="point" type="struct Point" children="1"
-    TypeRef name="struct Point" type="struct Point" children="0"
-  FieldDecl name="color" type="enum Color" children="1"
-    TypeRef name="enum Color" type="enum Color" children="0"
-  FieldDecl name="number" type="blah" children="1"
-    TypeRef name="blah" type="blah" children="0"
-FunctionDecl name="main" return="int" args="[]" children="1"
-  CompoundStmt children="0"
+TypedefDecl name=`anInteger` underlying=`int` children=`0`
+TypedefDecl name=`Callback` underlying=`int (*)(int)` children=`1`
+  ParmDecl type=`int` children=`0`
+EnumDecl name=`Color` type=`enum Color` children=`3`
+  EnumConstantDecl name=`RED` type=`int` children=`0`
+  EnumConstantDecl name=`GREEN` type=`int` children=`1`
+    IntegerLiteral type=`int` value=`5` children=`0`
+  EnumConstantDecl name=`BLUE` type=`int` children=`0`
+StructDecl name=`Point` type=`struct Point` children=`2`
+  FieldDecl name=`x` type=`int` children=`0`
+  FieldDecl name=`y` type=`int` children=`0`
+UnionDecl name=`Number` type=`union Number` children=`2`
+  FieldDecl name=`i` type=`int` children=`0`
+  FieldDecl name=`f` type=`float` children=`0`
+StructDecl name=`Node` type=`struct Node` children=`6`
+  FieldDecl name=`id` type=`const int` children=`0`
+  FieldDecl name=`value` type=`int` children=`0`
+  FieldDecl name=`next` type=`struct Node *` children=`1`
+    TypeRef name=`struct Node` type=`struct Node` children=`0`
+  FieldDecl name=`point` type=`struct Point` children=`1`
+    TypeRef name=`struct Point` type=`struct Point` children=`0`
+  FieldDecl name=`color` type=`enum Color` children=`1`
+    TypeRef name=`enum Color` type=`enum Color` children=`0`
+  FieldDecl name=`number` type=`anInteger` children=`1`
+    TypeRef name=`anInteger` type=`anInteger` children=`0`
+FunctionDecl name=`main` return=`int` args=`[]` children=`1`
+  CompoundStmt children=`0`

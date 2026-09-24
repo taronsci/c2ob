@@ -4,7 +4,8 @@ CONST
     GREEN = 2;
     BLUE = 10;
 TYPE
-    ulong = LONGINT; (* not sure about type *)
+    ulong* = LONGINT; (* not sure about type *)
+    Color* = LONGINT;
 
     (* Callback = PROCEDURE(INTEGER): INTEGER; *)
 
@@ -21,7 +22,7 @@ TYPE
         value: INTEGER;
         next: Node;
         point: Point;
-        color: INTEGER;
+        color: Color;
         number: ulong;
     END;
 
