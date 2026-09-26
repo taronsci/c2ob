@@ -134,10 +134,18 @@ pub mut:
 	deref_level u8 // need to think about pointer stuff, but I probably don't need this
 }
 
+// corresponds to nodes.UnaryOp
+pub struct Negation { // how to do & -> System adr...
+pub:
+	expression Expression
+	// cast?
+}
+
 // from here
 pub struct MemSubs {
 pub mut:
 	steps []Access
+	cast CastType
 }
 
 pub type AccessExpr = Expression | string // | MemSubs // maybe memsubs is not needed here
@@ -169,4 +177,4 @@ pub:
 }
 
 // same as RHS
-pub type Expression = SimpleExpression | BinaryExpression | FunctionCall
+pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemSubs | Negation

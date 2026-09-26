@@ -3,6 +3,92 @@ module generator
 import nodes
 import oberon_nodes
 
+pub fn generate_assignment(node oberon_nodes.Assignment) string {
+	return "${generate_designator(node.designator)} := ${generate_expression(node.expression)};\n"
+}
+
+fn generate_designator(node oberon_nodes.Designator) string {
+	if node.base is oberon_nodes.MemSubs {
+		return generate_memsubs(node.base)
+	}
+	if node.deref_level != 0 {
+		println('unknown: dereferenced lhs not supported in generator yet')
+	}
+	return node.symbol_name
+}
+
+fn generate_memsubs(node oberon_nodes.MemSubs) string {
+	mut str := ''
+	println('unknown: memsubs not supported in generator yet')
+	for step in node.steps {
+		str = '${str}${generate_access(step)}'
+	}
+	if node.cast != oberon_nodes.CastType.none {
+		str = '${str} with cast ${node.cast}'
+	}
+	return str
+}
+
+fn generate_access(node oberon_nodes.Access) string {
+	mut str := ''
+	match node.kind {
+		.member {
+			temp := node.expr as string
+			str = '.${temp}'
+		}
+		.base {
+			expr := node.expr as oberon_nodes.Expression
+			str = generate_expression(expr)
+		}
+		.subscript {
+			expr := node.expr as oberon_nodes.Expression
+			str = '[${generate_expression(expr)}]'
+		}
+	}
+	return str
+}
+
+fn generate_expression(node oberon_nodes.Expression) string {
+	mut str := ''
+	match node {
+		oberon_nodes.SimpleExpression {
+			if node.cast == oberon_nodes.CastType.none {
+				str = node.value
+			} else {
+				str = '${node.value} with cast ${node.cast}'
+			}
+		}
+		oberon_nodes.Negation {
+			str = generate_expression(node.expression)
+			if node.expression is oberon_nodes.BinaryExpression {
+				str = '(${str})'
+			}
+			str = '-${str}'
+		}
+		oberon_nodes.BinaryExpression {
+			str = generate_binary_expression(node)
+		}
+		oberon_nodes.MemSubs {
+			str = generate_memsubs(node)
+		}
+		else {
+			println('unknown: expression in generator')
+		}
+	}
+	return str
+}
+
+fn generate_binary_expression(node oberon_nodes.BinaryExpression) string {
+	if op := node.operator {
+		l := node.left or {panic('error in bin expr')}
+		r := node.right or {panic('error in bin expr')}
+		return '${generate_binary_expression(l)} ${op} ${generate_binary_expression(r)}'
+	}
+
+	val := node.value or {panic('error in bin expr')}
+	return generate_expression(val)
+}
+
 pub fn generate_const_section(consts []oberon_nodes.ConstDecl) string {
 	if consts.len == 0 {
 		return ''

@@ -7,7 +7,7 @@ import nodes
 import os
 import io
 
-const file_name := '../examples/c_ast/decl.txt'
+const file_name := '../examples/c_ast/control_flow.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -36,6 +36,13 @@ fn main() {
 fn begin(mut reader io.BufferedReader) ! {
 	// mut c_nodes := []nodes.IRNode{}
 
+	mut file := os.create('results.txt') or {
+		eprintln('Failed to open file "result.txt": ${err}')
+		return
+	} defer {
+		file.close()
+	}
+
 	mut struct_context := parser.StructContext{}
 	for {
 		reader.peek(1) or {
@@ -52,7 +59,9 @@ fn begin(mut reader io.BufferedReader) ! {
 		println('node is: ${c_node}')
 		// c_nodes << c_node
 
-		mut ctx := lowerer.Context{}
+		mut ctx := lowerer.Context {
+			file: file
+		}
 		lowerer.lower(c_node, mut ctx)
 	}
 
