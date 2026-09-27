@@ -41,6 +41,7 @@ pub fn handle_node(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 		}
 		.if_stmt {
 			ans = handle_if_stmt(node, mut reader, mut strct_ctx)!
+			println('i am here')
 		}
 		.switch_stmt {
 			ans = handle_switch_stmt(node, mut reader, mut strct_ctx)!
@@ -411,28 +412,34 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx S
 	mut if_branch := get_if_branch(next_node, mut reader, mut strct_ctx)!
 	branches << if_branch
 
-	mut else_body := nodes.CompoundNode{}
+	mut if_node := nodes.IfNode {}
 
 	if node.get_child_count() == 3 {
-		for {
+		mut stack := datatypes.Stack[int]{}
+		scanner.nested_stmt(1, mut stack)!
+
+		for !stack.is_empty() {
 			next_node = scanner.get_next(mut reader)!
+
+			count := next_node.get_child_count()
+			scanner.nested_stmt(count, mut stack)!
 
 			if next_node.type == nodes.NodeName.if_stmt {
 				next_node = scanner.get_next(mut reader)!
+				scanner.nested_stmt(0, mut stack)!
+				scanner.nested_stmt(0, mut stack)!
+
 				branches << get_if_branch(next_node, mut reader, mut strct_ctx)!
-				continue
+			} else {
+				else_body := get_compound_node(next_node, mut reader, mut strct_ctx)!
+				if_node.else_body = else_body
+
+				scanner.nested_stmt(0, mut stack)!
 			}
-
-			else_body = get_compound_node(next_node, mut reader, mut strct_ctx)!
-
-			break
 		}
 	}
 
-	if_node := nodes.IfNode {
-		branches: branches
-		else_body: else_body
-	}
+	if_node.branches = branches
 
 	return if_node
 }
