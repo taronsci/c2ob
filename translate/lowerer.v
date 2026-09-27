@@ -2,7 +2,6 @@ module lowerer
 
 import nodes
 import oberon_nodes
-import generator
 import os
 
 const mp := {
@@ -34,15 +33,15 @@ mut:
 	symbols []Symbol
 	scope int = -1
 	start_index []int
-pub mut:
-	file os.File
+// pub mut:
+	// file os.File
 }
 
-fn (mut ctx Context) write_to_file(line string) {
-	ctx.file.write_string(line) or {
-		println('failed to write to file')
-	}
-}
+// fn (mut ctx Context) write_to_file(line string) {
+	// ctx.file.write_string(line) or {
+		// println('failed to write to file')
+	// }
+// }
 
 fn (mut ctx Context) add_symbol(name string) Symbol {
 	mut id := 0
@@ -91,52 +90,42 @@ fn (mut ctx Context) end_context() {
 // }
 
 // takes c_node, outputs Oberon node
-pub fn lower(c_node nodes.IRNode, mut ctx Context) {
+pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 	// println('ctx is ${ctx}')
+	mut lowered_nodes := []oberon_nodes.OberonIRNode{}
 
 	match c_node {
 		nodes.StructNode {
 			record := lower_struct_node(c_node)
+			lowered_nodes << record
 			println('lowered struct: ${record}')
-
-			str := generator.generate_type_section(record)
-			ctx.write_to_file(str)
 		}
 		nodes.EnumNode {
 			type, constant := lower_enum_node(c_node)
 			println('lowered enum: ${constant}')
-
-			typ_sec := generator.generate_type_section([type])
-			ctx.write_to_file(typ_sec)
-
-			str := generator.generate_const_section(constant)
-			ctx.write_to_file(str)
+			lowered_nodes << type
+			lowered_nodes << constant
 		}
 		nodes.TypedefNode {
 			type := lower_typedef_node(c_node)
-
-			typ_sec := generator.generate_type_section([type])
-			ctx.write_to_file(typ_sec)
+			lowered_nodes << type
 		}
 		nodes.FuncNode {
 			ctx.start_context()
-			lower_func_node(c_node, mut ctx)
+			// lower_func_node(c_node, mut ctx)
+			lowered_nodes << lower(c_node.body, mut ctx)
 			ctx.end_context()
 		}
 		nodes.DeclNode {
 			for var_decl in c_node.vars {
-				lower(var_decl, mut ctx)
+				lowered_nodes << lower(var_decl, mut ctx)
 			}
 		}
 		nodes.VarDecl {
 			decl_and_init := lower_var_decl(c_node, mut ctx)
-
-			mut str := generator.generate_var_section([decl_and_init.decl])
-			ctx.write_to_file(str)
-
-			for assmnt in decl_and_init.init {
-				str = generator.generate_assignment(assmnt)
-				ctx.write_to_file(str)
+			lowered_nodes << decl_and_init.decl
+			if list := decl_and_init.init {
+				lowered_nodes << list
 			}
 		}
 		nodes.AssignNode {
@@ -147,25 +136,94 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) {
 
 			assignments := lower_assign_node(c_node.lhs, c_node.rhs, c_node.op, mut ctx)
 			println('lowered assign node is: ${assignments}')
-
-			for assignment in assignments {
-				str := generator.generate_assignment(assignment)
-				ctx.write_to_file(str)
-			}
+			lowered_nodes << assignments
 		}
 		nodes.ForNode { // for testing, not final version
 			ctx.start_context()
-			lower(c_node.body, mut ctx)
+			lowered_nodes << lower(c_node.body, mut ctx)
 			ctx.end_context()
 		}
 		nodes.CompoundNode {
 			println('lowering cmpd node')
 			for stmt in c_node.statements {
-				lower(stmt, mut ctx)
+				lowered_nodes << lower(stmt, mut ctx)
+			}
+		}
+		nodes.IfNode {
+			ctx.start_context()
+			if_node := lower_if_node(c_node, mut ctx)
+			lowered_nodes << if_node
+			ctx.end_context()
+			println('lowered if node ${if_node}')
+		}
+		nodes.UnaryOp {
+			// i should make sure this is called for standalone ++ or -- operations
+			if c_node.operation.len == 2 {
+				func_call := lower_increment(c_node, mut ctx)
+				lowered_nodes << func_call
 			}
 		}
 		else {
 			println('unknown lowering')
+		}
+	}
+
+	return lowered_nodes
+}
+
+fn lower_increment(node nodes.UnaryOp, mut ctx Context) oberon_nodes.FunctionCall {
+	assert (node.operation == '--' || node.operation == '++'), 'unary op error'
+	mut name := 'INC'
+	if node.operation == '--' {
+		name = 'DEC'
+	}
+
+	// i need to cast to non-floating numeric: short, int, long, short
+	expression := lower_rhs(node.variable, 'int', mut ctx)
+	assert expression is oberon_nodes.SimpleExpression, 'unary op expr for ++ -- is not simple'
+
+	simple_expression := expression as oberon_nodes.SimpleExpression
+	symb := ctx.find_symbol(simple_expression.value) or {panic('symbol not found')}
+
+	call_param := oberon_nodes.CallParameter {
+		argument: oberon_nodes.SimpleExpression {
+			value: symb.get_name()
+		}
+		cast: simple_expression.cast
+	}
+
+	return oberon_nodes.FunctionCall {
+		name: name
+		params: [call_param]
+	}
+}
+
+fn lower_if_node(node nodes.IfNode, mut ctx Context) oberon_nodes.IfStatement {
+	mut branches := []oberon_nodes.IfBranch{}
+
+	for branch in node.branches {
+		branches << lower_if_branch(branch, mut ctx)
+	}
+
+	mut if_stmt := oberon_nodes.IfStatement {
+		branches: branches
+	}
+
+	if else_body := node.else_body {
+		cmpd_node := oberon_nodes.CompoundNode {
+			statements: lower(else_body, mut ctx)
+		}
+		if_stmt.else_body = cmpd_node
+	}
+
+	return if_stmt
+}
+
+fn lower_if_branch(if_branch nodes.IfBranch, mut ctx Context) oberon_nodes.IfBranch {
+	return oberon_nodes.IfBranch {
+		condition: lower_rhs(if_branch.condition, 'boolean', mut ctx)
+		body: oberon_nodes.CompoundNode {
+			statements: lower(if_branch.body, mut ctx)
 		}
 	}
 }
@@ -645,9 +703,9 @@ fn lower_var_decl_lhs(var_decl_lhs nodes.LHS, mut ctx Context) oberon_nodes.VarD
 	return decl
 }
 
-// todo
-fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) {
-	println('lowering func node')
-
-	lower(func_node.body, mut ctx)
-}
+// // todo
+// fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) {
+// 	println('lowering func node')
+//
+// 	lower(func_node.body, mut ctx)
+// }

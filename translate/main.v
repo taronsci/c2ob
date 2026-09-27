@@ -6,6 +6,7 @@ import lowerer
 import nodes
 import os
 import io
+import generator
 
 const file_name := '../examples/c_ast/control_flow.txt'
 
@@ -59,15 +60,18 @@ fn begin(mut reader io.BufferedReader) ! {
 		println('node is: ${c_node}')
 		// c_nodes << c_node
 
-		mut ctx := lowerer.Context {
-			file: file
+		mut ctx := lowerer.Context {}
+
+		oberon_nodes := lowerer.lower(c_node, mut ctx)
+		for node in oberon_nodes {
+			line := generator.generate(node)
+			file.write_string(line) or {
+				println('failed to write to file')
+			}
+			file.write_string('\n') or {println('failed to write to file')}
 		}
-		lowerer.lower(c_node, mut ctx)
 	}
 
-	println('Finished parsing file.\nStarting Analysis')
-	println('Finished Analysis.\nStarting Lowering')
-
-	// mut ctx := lowerer.Context {}
-	// lowerer.lower_nodes(c_nodes, mut ctx)
+	// println('Finished parsing file.\nStarting Analysis')
+	// println('Finished Analysis.\nStarting Lowering')
 }
