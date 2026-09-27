@@ -3,7 +3,83 @@ module generator
 import nodes
 import oberon_nodes
 
-pub fn generate_assignment(node oberon_nodes.Assignment) string {
+pub fn generate(node oberon_nodes.OberonIRNode) string {
+	mut line := ''
+	match node {
+		oberon_nodes.Assignment {
+			line = generate_assignment(node)
+		}
+		oberon_nodes.ConstDecl {
+			line = generate_const_section(node)
+		}
+		oberon_nodes.VarDecl {
+			line = generate_var_section(node)
+		}
+		oberon_nodes.TypeDecl {
+			line = generate_type_section(node)
+		}
+		oberon_nodes.IfStatement {
+			line = generate_if_statement(node)
+		}
+		oberon_nodes.FunctionCall {
+			line = generate_function_call(node)
+		}
+		else {
+			println('generator: unknown type ${node}')
+		}
+	}
+
+	return line
+}
+
+fn generate_function_call(node oberon_nodes.FunctionCall) string {
+	mut code := '${node.name}'
+	if node.cast != oberon_nodes.CastType.none {
+		code = '${code} with cast ${node.cast}'
+	}
+
+	code = '${code}('
+
+	for param in node.params {
+		if !code.ends_with('(') {
+			code = '${code},'
+		}
+		mut arg := generate_expression(param.argument)
+		if param.cast != oberon_nodes.CastType.none {
+			arg = '${arg} with cast ${param.cast}'
+		}
+		code = '${code}${arg}'
+	}
+
+	code = '${code});\n'
+
+	return code
+}
+
+fn generate_if_statement(if_stmt oberon_nodes.IfStatement) string {
+	mut code := 'IF'
+	for branch in if_stmt.branches {
+		if code.len > 3 {
+			code = '${code}ELSIF'
+		}
+		code = '${code} ${generate_expression(branch.condition)} THEN\n'
+		for statement in branch.body.statements {
+			code = '${code}\t${generate(statement)}'
+		}
+	}
+
+	if else_body := if_stmt.else_body {
+		code = '${code}ELSE\n'
+		for statement in else_body.statements {
+			code = '${code}\t${generate(statement)}'
+		}
+	}
+	code = '${code}END;\n'
+
+	return code
+}
+
+fn generate_assignment(node oberon_nodes.Assignment) string {
 	return "${generate_designator(node.designator)} := ${generate_expression(node.expression)};\n"
 }
 
@@ -89,44 +165,32 @@ fn generate_binary_expression(node oberon_nodes.BinaryExpression) string {
 	return generate_expression(val)
 }
 
-pub fn generate_const_section(consts []oberon_nodes.ConstDecl) string {
-	if consts.len == 0 {
-		return ''
-	}
-
+fn generate_const_section(decl oberon_nodes.ConstDecl) string {
 	mut out := 'CONST\n'
 
-	for decl in consts {
+	// for decl in consts {
 		out += '\t${generate_ident_def(decl.identdef)} = ${decl.const_expr};\n'
-	}
+	// }
 
 	return out
 }
 
-pub fn generate_var_section(vars []oberon_nodes.VarDecl) string {
-	if vars.len == 0 {
-		return ''
-	}
-
+fn generate_var_section(var oberon_nodes.VarDecl) string {
 	mut out := 'VAR\n'
 
-	for v in vars {
-		out += '\t${generate_ident_def(v.identdef)}: ${generate_type(v.type)};\n'
-	}
+	// for var in vars {
+		out += '\t${generate_ident_def(var.identdef)}: ${generate_type(var.type)};\n'
+	// }
 
 	return out
 }
 
-pub fn generate_type_section(types []oberon_nodes.TypeDecl) string {
-	if types.len == 0 {
-		return ''
-	}
-
+fn generate_type_section(decl oberon_nodes.TypeDecl) string {
 	mut out := 'TYPE\n'
 
-	for decl in types {
+	// for decl in types {
 		out += '\t${generate_ident_def(decl.identdef)} = ${generate_type(decl.type)};\n'
-	}
+	// }
 
 	return out
 }
