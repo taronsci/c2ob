@@ -110,7 +110,7 @@ pub mut:
 pub struct FunctionCall {
 pub:
 	name string
-	cast CastType
+	cast CastType = CastType.none
 pub mut:
 	params []CallParameter
 }
@@ -119,7 +119,7 @@ pub mut:
 pub struct CallParameter {
 pub mut:
 	argument Expression
-	// cast CastType
+	cast CastType
 }
 
 // corresponds to nodes.LHSBase. string is qualident
@@ -178,3 +178,22 @@ pub:
 
 // same as RHS
 pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemSubs | Negation
+
+pub struct IfStatement {
+pub mut:
+	branches []IfBranch
+	else_body ?CompoundNode
+}
+
+pub struct IfBranch {
+pub mut:
+	condition Expression
+	body CompoundNode
+}
+
+pub struct CompoundNode {
+pub mut:
+	statements []OberonIRNode
+}
+
+pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl //| DeclNode | ForNode | WhileNode | SwitchNode | UnaryOp | FuncNode | ReturnNode | BreakNode | ContinueNode |
