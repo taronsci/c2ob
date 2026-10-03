@@ -39,7 +39,7 @@ pub:
 }
 
 // qualident = [ident "."] ident.
-pub struct Qualident {
+pub struct Qualident { //make this string later
 pub:
 	module_name ?string
 	name string // Don't know about this
@@ -78,8 +78,8 @@ pub type Type = Qualident | BasicType | ArrayType | RecordType | PointerType | P
 // should i use C-types or translated oberon types
 pub enum CastType {
 	none
-	char_to_int
-	int_to_char
+	char_to_int // this means shortint to longint
+	int_to_char // this means longint to shortint
 }
 
 // nodes.LHS becomes this for DeclStmt
@@ -196,4 +196,18 @@ pub mut:
 	statements []OberonIRNode
 }
 
-pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl //| DeclNode | ForNode | WhileNode | SwitchNode | UnaryOp | FuncNode | ReturnNode | BreakNode | ContinueNode |
+pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement //| DeclNode | ForNode | WhileNode | UnaryOp | FuncNode | ReturnNode | BreakNode | ContinueNode |
+
+pub struct CaseStatement {
+pub mut:
+	controlling_expr Expression
+	cases []CaseNode
+	else CompoundNode
+}
+
+pub struct CaseNode {
+pub:
+	case Expression
+pub mut:
+	body CompoundNode
+}
