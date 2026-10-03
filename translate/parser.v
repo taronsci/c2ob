@@ -41,7 +41,6 @@ pub fn handle_node(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 		}
 		.if_stmt {
 			ans = handle_if_stmt(node, mut reader, mut strct_ctx)!
-			println('i am here')
 		}
 		.switch_stmt {
 			ans = handle_switch_stmt(node, mut reader, mut strct_ctx)!
@@ -141,8 +140,6 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx
 	next_node = scanner.get_next(mut reader)!
 	assert next_node.type == nodes.NodeName.decl_ref_expr
 
-	return_type := next_node.attributes['type'].all_before('(').trim(' ')
-
 	mut param_type_list := []string{}
 	if is_callback(next_node.attributes['type']) {
 		param_type_list = next_node.attributes['type'].all_after(')').find_between('(', ')').split(',')
@@ -160,7 +157,7 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx
 
 	mut call := nodes.FuncCall {
 		name: next_node.attributes['name']
-		return_type: return_type
+		type: next_node.attributes['return']
 	}
 
 	mut params := []nodes.CallParam{}
@@ -370,7 +367,7 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader, mut strct
 
 	mut params := []nodes.ParamNode{}
 
-	mut count := node.get_func_arg_count()!
+	mut count := node.attributes['args_count'].int()
 	exists_body := node.get_child_count() - count > 0
 
 	for ; count > 0; count-- {
@@ -467,15 +464,14 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_c
    	assert count == 2, 'not a typical switch. Has ${count} children'
 
     mut next_node := scanner.get_next(mut reader)!
-   	rhs := handle_expr_rhs(next_node, mut reader, mut strct_ctx)!
+   	controlling_expr := handle_expr_rhs(next_node, mut reader, mut strct_ctx)!
 
 	mut switch_node := nodes.SwitchNode {
-		controlling_expr: rhs
+		controlling_expr: controlling_expr
 	}
-	println('CASE ${switch_node.controlling_expr} OF')
 
 	next_node = scanner.get_next(mut reader)!
-  	assert next_node.type == nodes.NodeName.compound_stmt
+  	assert next_node.type == nodes.NodeName.compound_stmt, 'switch does not have compound stmt'
 
    	mut stack := datatypes.Stack[int]{}
 	count = next_node.get_child_count()
@@ -493,7 +489,6 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_c
 						cur_case_node.break = true
 					}
 					switch_node.cases << cur_case_node
-					// println('|')
 				}
 				first = false
 
@@ -509,18 +504,14 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_c
 					}
 					switch_node.cases << cur_case_node
 				}
-				next_node = scanner.get_next(mut reader)!
 
-				mut default := nodes.CompoundNode{}
-				if next_node.type == nodes.NodeName.compound_stmt {
-					default = handle_compound_stmt(next_node, mut reader, mut strct_ctx)!
-				} else {
-					default.statements << handle_node(next_node, mut reader, mut strct_ctx)!
-				}
+				next_node = scanner.get_next(mut reader)!
+				body := get_compound_node(next_node, mut reader, mut strct_ctx)!
 
 				default_node := nodes.CaseNode {
-					body: default
+					body: body
 				}
+
 				cur_case_node = default_node
 			}
 			else {
@@ -539,19 +530,16 @@ fn handle_switch_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_c
 
 fn handle_case_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx StructContext) !nodes.CaseNode {
 	// println('case stmt')
-	assert node.get_child_count() == 2, 'case stmt with ${node.attributes['children']} childern. Expected 2.'
+	assert node.get_child_count() == 2, 'unknown number of case stmt childern.'
 
 	mut next_node := scanner.get_next(mut reader)!
-	if next_node.type == nodes.NodeName.unexposed_expr {
-		next_node = scanner.get_next(mut reader)!
-	}
-	simple_rhs := handle_expr_rhs_simple(next_node, mut reader)!
+	case_expr := handle_expr_rhs(next_node, mut reader, mut strct_ctx)!
 
 	next_node = scanner.get_next(mut reader)!
 	body := get_compound_node(next_node, mut reader, mut strct_ctx)!
 
 	ans := nodes.CaseNode {
-		case: simple_rhs
+		case: case_expr
 		body: body
 	}
 
@@ -657,16 +645,14 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 }
 
 fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx StructContext) !nodes.UnaryOp {
-	oper := node.attributes['op']
-	pos := node.attributes['pos']
-
 	next_node := scanner.get_next(mut reader)!
 	var := handle_expr_rhs(next_node, mut reader, mut strct_ctx)!
 
 	op := nodes.UnaryOp {
-		operation: oper
-		position: pos
+		operation: node.attributes['op']
+		position: node.attributes['pos']
 		variable: var
+		type: node.attributes['type']
 	}
 
 	return op
@@ -770,7 +756,9 @@ fn count_char(s string, c u8) int {
 }
 
 fn handle_init_list_matrix(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx StructContext) !nodes.InitArrayNode {
-	mut init_node := nodes.InitArrayNode{}
+	mut init_node := nodes.InitArrayNode{
+		type: node.attributes['type']
+	}
 	mut values := []nodes.Initializer{}
 
 	count := node.get_child_count()
@@ -1235,14 +1223,14 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader, mu
 
 	mut next_node := scanner.get_next(mut reader)! 	// can be parenthesis then conditional op
 
-	mut cond := nodes.Cond{}
+	mut cond := nodes.RHS{}
 	match next_node.type {
 		.binary_operator {
 			if next_node.attributes['name'] == '=' {
 				println('pointless')
 			}
 			bin_op := binary_operator(next_node, mut reader, mut strct_ctx)!
-			cond = nodes.Cond(bin_op)
+			cond = bin_op
 		}
 		.paren_expr {
 			println('please refactor..')
@@ -1257,7 +1245,7 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader, mu
 		}
 		else {
 			rhs := handle_expr_rhs_simple(next_node, mut reader)! as nodes.SimpleRHS
-			cond = nodes.Cond(rhs)
+			cond = rhs
 		}
 	}
 
@@ -1271,6 +1259,7 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader, mu
 		condition: cond
 		result_true: rhs_true
 		result_false: rhs_false
+		type: node.attributes['type']
 	}
 
 	return conditional

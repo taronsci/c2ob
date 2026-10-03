@@ -11,30 +11,6 @@ pub fn (node Node) get_child_count() int {
 	return node.attributes['children'].int()
 }
 
-// if i print param count in ast, I wont need this
-pub fn (node Node) get_func_arg_count() !int {
-	if node.type != NodeName.function_decl {
-		return error('node is not a function decl')
-	}
-
-	args := node.attributes['args']
-	mut count := 0
-	for ch in args.bytes() {
-		if ch == `,` {
-			count++
-		}
-	}
-
-	if count == 0 {
-		if args.len > 2 {
-			return 1
-		}
-		return 0
-	}
-
-	return count + 1
-}
-
 pub enum NodeName {
 	default
 	function_decl
@@ -102,6 +78,7 @@ pub:
 	operation string
 	position string // only matters for ++ and --
 	variable RHS
+	type string
 }
 
 // operator != none  → left + right exist
@@ -112,6 +89,7 @@ pub:
    	left ?&BinaryOp
     right ?&BinaryOp
     value ?RHS
+    type string
 }
 
 pub struct SwitchNode {
@@ -123,7 +101,7 @@ pub mut:
 
 pub struct CaseNode {
 pub:
-	case SimpleRHS
+	case RHS
 pub mut:
 	body CompoundNode
 	break bool
@@ -230,18 +208,18 @@ pub:
 
 pub struct Conditional {
 pub:
-	condition Cond
+	condition RHS
 	result_true RHS
 	result_false RHS
+	type string
 }
 
-pub type Cond = BinaryOp | SimpleRHS
-pub type RHS = BinaryOp | MemSubs | SimpleRHS | Conditional | FuncCall | UnaryOp | InitArrayNode
+pub type RHS = SimpleRHS | BinaryOp | MemSubs | Conditional | FuncCall | UnaryOp | InitArrayNode
 
 pub struct FuncCall {
 pub:
 	name string
-	return_type string
+	type string // this is return type
 pub mut:
 	params []CallParam
 }
@@ -256,6 +234,7 @@ pub mut:
 pub struct InitArrayNode {
 pub mut:
 	values []Initializer
+	type string
 }
 
 pub type Initializer = RHS | InitArrayNode

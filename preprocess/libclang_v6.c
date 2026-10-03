@@ -192,7 +192,6 @@ enum CXChildVisitResult visitor(CXCursor cursor,
     if (name && name[0])
         printf(" name=`%s`", name);
 
-
     CXType type = clang_getCursorType(cursor);
 
     if (cursorKind == CXCursor_FunctionDecl) {
@@ -203,10 +202,9 @@ enum CXChildVisitResult visitor(CXCursor cursor,
         printf(" return=`%s`",
                clang_getCString(resultTypeName));
 
-
         unsigned numArgs = clang_Cursor_getNumArguments(cursor);
 
-        printf(" args=`[");
+        printf(" args_count=`%u` args=`[", numArgs);
 
         for (unsigned i = 0; i < numArgs; i++) {
             CXCursor arg = clang_Cursor_getArgument(cursor, i);
@@ -229,18 +227,7 @@ enum CXChildVisitResult visitor(CXCursor cursor,
 
     } else if (cursorKind == CXCursor_UnaryOperator) {
         printUnaryOperator(data->tu, cursor);
-    } else if (cursorKind == CXCursor_ArraySubscriptExpr || cursorKind == CXCursor_MemberRefExpr) {
-        CXSourceRange range = clang_getCursorExtent(cursor);
-        printSourceRange(data->tu, range);
     } else if (cursorKind == CXCursor_CStyleCastExpr) {
-        CXString typeName = clang_getTypeSpelling(type);
-        const char *typeStr = clang_getCString(typeName);
-
-        if (typeStr && typeStr[0])
-            printf(" type=`%s`", typeStr);
-
-        clang_disposeString(typeName);
-
         CXSourceRange range = clang_getCursorExtent(cursor);
         printSourceRange(data->tu, range);
     } else if (cursorKind == CXCursor_TypedefDecl) {
@@ -263,18 +250,15 @@ enum CXChildVisitResult visitor(CXCursor cursor,
         // }
 
         clang_disposeString(underlyingTypeName);
-    } else {
-
-        CXString typeName = clang_getTypeSpelling(type);
-
-        const char *typeStr = clang_getCString(typeName);
-
-        if (typeStr && typeStr[0])
-            printf(" type=`%s`", typeStr);
-
-        clang_disposeString(typeName);
     }
 
+    CXString typeName = clang_getTypeSpelling(type);
+    const char *typeStr = clang_getCString(typeName);
+
+    if (typeStr && typeStr[0])
+        printf(" type=`%s`", typeStr);
+
+    clang_disposeString(typeName);
 
     /*
      * Print literal values.
