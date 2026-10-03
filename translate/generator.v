@@ -24,12 +24,39 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.FunctionCall {
 			line = generate_function_call(node)
 		}
+		oberon_nodes.CaseStatement {
+			line = generate_case_statement(node)
+		}
 		else {
 			println('generator: unknown type ${node}')
 		}
 	}
 
 	return line
+}
+
+fn generate_case_statement(node oberon_nodes.CaseStatement) string {
+	mut code := 'CASE ${generate_expression(node.controlling_expr)} OF\n'
+
+	for case in node.cases {
+		if !code.ends_with('OF\n') {
+			code = '${code}|'
+		}
+		code = '${code}\t${generate_expression(case.case)}:\n'
+		for stmt in case.body.statements {
+			code = '${code}\t\t${generate(stmt)}'
+		}
+	}
+
+	code = '${code}ELSE\n'
+
+	for stmt in node.else.statements {
+		code = '${code}\t${generate(stmt)}'
+	}
+
+	code = '${code}END;\n'
+
+	return code
 }
 
 fn generate_function_call(node oberon_nodes.FunctionCall) string {
@@ -142,7 +169,7 @@ fn generate_expression(node oberon_nodes.Expression) string {
 			str = '-${str}'
 		}
 		oberon_nodes.BinaryExpression {
-			str = generate_binary_expression(node)
+			str = generate_binary_expression(node, 0)
 		}
 		oberon_nodes.MemSubs {
 			str = generate_memsubs(node)
@@ -154,11 +181,37 @@ fn generate_expression(node oberon_nodes.Expression) string {
 	return str
 }
 
-fn generate_binary_expression(node oberon_nodes.BinaryExpression) string {
+fn precedence(op string) int {
+    match op {
+        '*', '/' , '%' {
+        	return 2
+        }
+        '+', '-' {
+        	return 1
+        }
+        else {
+        	return 0
+        }
+    }
+}
+
+fn generate_binary_expression(node oberon_nodes.BinaryExpression, parent_prec int) string {
 	if op := node.operator {
 		l := node.left or {panic('error in bin expr')}
 		r := node.right or {panic('error in bin expr')}
-		return '${generate_binary_expression(l)} ${op} ${generate_binary_expression(r)}'
+
+		prec := precedence(op)
+
+		left := generate_binary_expression(l, prec)
+        right := generate_binary_expression(r, prec + 1)
+
+        mut expr := '${left} ${op} ${right}'
+
+        if prec < parent_prec {
+            expr = '(${expr})'
+        }
+
+        return expr
 	}
 
 	val := node.value or {panic('error in bin expr')}
