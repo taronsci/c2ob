@@ -418,15 +418,15 @@ fn handle_if_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx S
 		for !stack.is_empty() {
 			next_node = scanner.get_next(mut reader)!
 
-			count := next_node.get_child_count()
-			scanner.nested_stmt(count, mut stack)!
-
 			if next_node.type == nodes.NodeName.if_stmt {
-				next_node = scanner.get_next(mut reader)!
-				scanner.nested_stmt(0, mut stack)!
-				scanner.nested_stmt(0, mut stack)!
+				count := next_node.get_child_count()
+				scanner.nested_stmt(count, mut stack)!
 
+				next_node = scanner.get_next(mut reader)!
 				branches << get_if_branch(next_node, mut reader, mut strct_ctx)!
+
+				scanner.nested_stmt(0, mut stack)!
+				scanner.nested_stmt(0, mut stack)!
 			} else {
 				else_body := get_compound_node(next_node, mut reader, mut strct_ctx)!
 				if_node.else_body = else_body
@@ -920,6 +920,7 @@ fn binary_operator(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 		value := handle_expr_rhs(node, mut reader, mut strct_ctx)!
 		expr := nodes.BinaryOp {
 			value: value
+			type: value.type
 		}
 		return expr
 	}
@@ -936,6 +937,7 @@ fn binary_operator(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 		operator: op
     	left: &left
      	right: &right
+      	type: node.attributes['type']
 	}
 
 	return expr
