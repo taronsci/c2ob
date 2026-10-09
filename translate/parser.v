@@ -614,17 +614,15 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 
 	// condition part of for stmt
 	next_node = scanner.get_next(mut reader)!
-	assert next_node.type == nodes.NodeName.binary_operator, 'error in for stmt cond: only binary_operator is supported'
 
-	for_ops := ['<','>','>=','<=']
-	if next_node.attributes['name'] !in for_ops {
-		println('not a good Oberon for loop')
-	}
+	assert (next_node.type == nodes.NodeName.binary_operator || next_node.type == nodes.NodeName.unary_operator), 'error in for stmt cond: only binary & unary operators are supported'
 
-	if next_node.attributes['name'] == '=' {
-		println('WARNING: for stmt has assign in update section. This will be infinite loop')
+	mut condition := nodes.Condition{}
+	if next_node.type == nodes.NodeName.binary_operator {
+		condition = binary_operator(next_node, mut reader, mut strct_ctx)!
+	} else if next_node.type == nodes.NodeName.unary_operator {
+		condition = handle_unary_operator(next_node, mut reader, mut strct_ctx)!
 	}
-	expr := binary_operator(next_node, mut reader, mut strct_ctx)!
 
 	// update part
 	next_node = scanner.get_next(mut reader)!
@@ -636,7 +634,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader, mut strct_ctx 
 
 	fr := nodes.ForNode {
 		init: init
-		condition: expr
+		condition: condition
 		increment: incs
 		body: body
 	}
@@ -649,7 +647,7 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader, mut strc
 	var := handle_expr_rhs(next_node, mut reader, mut strct_ctx)!
 
 	op := nodes.UnaryOp {
-		operation: node.attributes['op']
+		operator: node.attributes['op']
 		position: node.attributes['pos']
 		variable: var
 		type: node.attributes['type']
@@ -906,7 +904,7 @@ fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader, mut str
 	ans := nodes.AssignNode {
 		lhs: lhs
 		rhs: rhs
-		op: node.attributes['name']
+		operator: node.attributes['name']
 	}
 
 	return ans

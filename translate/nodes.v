@@ -75,7 +75,7 @@ pub mut:
 
 pub struct UnaryOp {
 pub:
-	operation string
+	operator string
 	position string // only matters for ++ and --
 	variable RHS
 	type string
@@ -111,7 +111,7 @@ pub struct AssignNode {
 pub mut:
 	lhs LHS
 	rhs RHS
-	op string
+	operator string
 }
 
 pub type LHSBase = string | BinaryOp | MemSubs
@@ -245,12 +245,13 @@ pub:
 }
 
 pub type Init = AssignNode | VarDecl
+pub type Condition = BinaryOp | UnaryOp
 pub type Increment = UnaryOp | AssignNode
 
 pub struct ForNode {
 pub:
 	init []Init					// []AssignNode (1+ assigns in `,` binary op) or []VarDecl (more than 1 decl)
-	condition BinaryOp			// BinaryOp (can be more than 1, but gives warning)
+	condition Condition			// BinaryOp (can be more than 1, but gives warning)
 	increment []Increment		// UnaryOp(++,--), BinaryOp(+=, *=) or can be binary op `,` with unary or binary updates
 	body CompoundNode
 }
