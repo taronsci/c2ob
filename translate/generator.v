@@ -27,12 +27,54 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.CaseStatement {
 			line = generate_case_statement(node)
 		}
+		oberon_nodes.LoopStatement {
+			line = generate_loop_statement(node)
+		}
+		oberon_nodes.ForStatement {
+			line = generate_for_statement(node)
+		}
+		oberon_nodes.ExitStatement {
+			line = 'EXIT\n'
+		}
 		else {
 			println('generator: unknown type ${node}')
 		}
 	}
 
 	return line
+}
+
+fn generate_for_statement(node oberon_nodes.ForStatement) string {
+	mut step := ''
+	if node.step.value != '1' {
+		step = ' BY ${node.step.value}'
+		if node.step.cast != oberon_nodes.CastType.none {
+			step = '${step} with cast ${node.step.cast}'
+		}
+	}
+	mut init := generate_assignment(node.beg)
+	mut code := 'FOR ${init[..init.len-2]} TO ${generate_expression(node.end)}${step} DO\n'
+
+	for stmt in node.body.statements {
+		code = '${code}\t${generate(stmt)}'
+	}
+
+	code = '${code}END;\n'
+
+	return code
+}
+
+
+fn generate_loop_statement(node oberon_nodes.LoopStatement) string {
+	mut code := 'LOOP\n'
+
+	for stmt in node.body.statements {
+		code = '${code}\t${generate(stmt)}'
+	}
+
+	code = '${code}END;\n'
+
+	return code
 }
 
 fn generate_case_statement(node oberon_nodes.CaseStatement) string {
@@ -161,12 +203,19 @@ fn generate_expression(node oberon_nodes.Expression) string {
 				str = '${node.value} with cast ${node.cast}'
 			}
 		}
-		oberon_nodes.Negation {
+		oberon_nodes.UnaryExpression {
 			str = generate_expression(node.expression)
 			if node.expression is oberon_nodes.BinaryExpression {
 				str = '(${str})'
 			}
-			str = '-${str}'
+			match node.type {
+				.arithmetic_negation {
+					str = '-${str}'
+				}
+				.logical_not {
+					str = '~${str} (* might need a cast here *)'
+				}
+			}
 		}
 		oberon_nodes.BinaryExpression {
 			str = generate_binary_expression(node, 0)

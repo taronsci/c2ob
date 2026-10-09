@@ -134,10 +134,16 @@ pub mut:
 	deref_level u8 // need to think about pointer stuff, but I probably don't need this
 }
 
+pub enum UnaryOperator {
+	arithmetic_negation // -
+	logical_not // !
+}
+
 // corresponds to nodes.UnaryOp
-pub struct Negation { // how to do & -> System adr...
+pub struct UnaryExpression { // how to do & -> System adr...
 pub:
 	expression Expression
+	type UnaryOperator // cast can be inferred from type? maybe in some cases
 	// cast?
 }
 
@@ -177,7 +183,7 @@ pub:
 }
 
 // same as RHS
-pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemSubs | Negation
+pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemSubs | UnaryExpression
 
 pub struct IfStatement {
 pub mut:
@@ -196,7 +202,7 @@ pub mut:
 	statements []OberonIRNode
 }
 
-pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement //| DeclNode | ForNode | WhileNode | UnaryOp | FuncNode | ReturnNode | BreakNode | ContinueNode |
+pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement //| DeclNode | WhileNode | UnaryOp | FuncNode | ReturnNode
 
 pub struct CaseStatement {
 pub mut:
@@ -211,3 +217,25 @@ pub:
 pub mut:
 	body CompoundNode
 }
+
+pub struct ForStatement {
+pub mut:
+	beg Assignment
+	end Expression
+	step SimpleExpression // const expression
+	body CompoundNode
+}
+
+pub struct LoopStatement {
+pub mut:
+	body CompoundNode
+}
+
+pub struct WhileRepeatStatement {
+pub mut:
+	condition Expression
+	body CompoundNode
+	while bool
+}
+
+pub struct ExitStatement{}
