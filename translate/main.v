@@ -8,7 +8,7 @@ import os
 import io
 import generator
 
-const file_name := '../examples/c_ast/control_flow.txt'
+const file_name := '../examples/c_ast/decl.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -44,7 +44,6 @@ fn begin(mut reader io.BufferedReader) ! {
 		file.close()
 	}
 
-	mut struct_context := parser.StructContext{}
 	for {
 		reader.peek(1) or {
 			if reader.end_of_stream() {
@@ -56,7 +55,7 @@ fn begin(mut reader io.BufferedReader) ! {
 		}
 
 		next_node := scanner.get_next(mut reader)!
-		c_node := parser.handle_node(next_node, mut reader, mut struct_context)!
+		c_node := parser.handle_node(next_node, mut reader)!
 		println('node is: ${c_node}')
 		// c_nodes << c_node
 
