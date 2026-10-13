@@ -33,7 +33,7 @@ pub:
 }
 
 pub struct ProcedureType {
-pub:
+pub mut:
 	params []VarDecl
 	return_type ?Type
 }
@@ -63,7 +63,7 @@ pub struct ConstDecl {
 pub:
 	identdef IdentDef
 pub mut:
-	const_expr string // should probably be changed later
+	const_expr Expression // maybe
 }
 
 // this is for TYPE section
@@ -80,6 +80,8 @@ pub enum CastType {
 	none
 	char_to_int // this means shortint to longint
 	int_to_char // this means longint to shortint
+	to_void_ptr
+	double_to_int
 }
 
 // nodes.LHS becomes this for DeclStmt
@@ -104,12 +106,13 @@ pub mut:
    	left ?&BinaryExpression
     right ?&BinaryExpression
     value ?Expression
+    type Type
 }
 
 // corresponds to nodes.FuncCall
 pub struct FunctionCall {
 pub:
-	name string
+	name Qualident
 	cast CastType = CastType.none
 pub mut:
 	params []CallParameter
@@ -123,7 +126,7 @@ pub mut:
 }
 
 // corresponds to nodes.LHSBase. string is qualident
-pub type DesignatorBase = Qualident | MemSubs // no Binary Op, was for pointer arithmetic
+pub type DesignatorBase = Qualident | MemSubs | BinaryExpression // is binary op good here? is for pointer arithmetic
 
 // corresponds to nodes.LHS
 pub struct Designator {
