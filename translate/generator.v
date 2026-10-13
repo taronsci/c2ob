@@ -22,7 +22,7 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 			line = generate_if_statement(node)
 		}
 		oberon_nodes.FunctionCall {
-			line = generate_function_call(node)
+			line = '${generate_function_call(node)};\n'
 		}
 		oberon_nodes.CaseStatement {
 			line = generate_case_statement(node)
@@ -102,7 +102,7 @@ fn generate_case_statement(node oberon_nodes.CaseStatement) string {
 }
 
 fn generate_function_call(node oberon_nodes.FunctionCall) string {
-	mut code := '${node.name}'
+	mut code := '${generate_qualident(node.name)}'
 	if node.cast != oberon_nodes.CastType.none {
 		code = '${code} with cast ${node.cast}'
 	}
@@ -111,7 +111,7 @@ fn generate_function_call(node oberon_nodes.FunctionCall) string {
 
 	for param in node.params {
 		if !code.ends_with('(') {
-			code = '${code},'
+			code = '${code}, '
 		}
 		mut arg := generate_expression(param.argument)
 		if param.cast != oberon_nodes.CastType.none {
@@ -120,7 +120,7 @@ fn generate_function_call(node oberon_nodes.FunctionCall) string {
 		code = '${code}${arg}'
 	}
 
-	code = '${code});\n'
+	code = '${code})'
 
 	return code
 }
@@ -164,7 +164,6 @@ fn generate_designator(node oberon_nodes.Designator) string {
 
 fn generate_memsubs(node oberon_nodes.MemSubs) string {
 	mut str := ''
-	println('unknown: memsubs not supported in generator yet')
 	for step in node.steps {
 		str = '${str}${generate_access(step)}'
 	}
@@ -223,8 +222,8 @@ fn generate_expression(node oberon_nodes.Expression) string {
 		oberon_nodes.MemSubs {
 			str = generate_memsubs(node)
 		}
-		else {
-			println('unknown: expression in generator')
+		oberon_nodes.FunctionCall {
+			str = generate_function_call(node)
 		}
 	}
 	return str
@@ -271,7 +270,7 @@ fn generate_const_section(decl oberon_nodes.ConstDecl) string {
 	mut out := 'CONST\n'
 
 	// for decl in consts {
-		out += '\t${generate_ident_def(decl.identdef)} = ${decl.const_expr};\n'
+		out += '\t${generate_ident_def(decl.identdef)} = ${generate_expression(decl.const_expr)};\n'
 	// }
 
 	return out
