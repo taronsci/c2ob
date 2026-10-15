@@ -9,6 +9,9 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.Assignment {
 			line = generate_assignment(node)
 		}
+		oberon_nodes.ProcedureDeclaration {
+			line = generate_procedure(node)
+		}
 		oberon_nodes.ConstDecl {
 			line = generate_const_section(node)
 		}
@@ -36,12 +39,69 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.ExitStatement {
 			line = 'EXIT\n'
 		}
+		oberon_nodes.ReturnStatement {
+			line = 'RETURN ${generate_expression(node.expression)};\n'
+		}
 		else {
 			println('generator: unknown type ${node}')
 		}
 	}
 
 	return line
+}
+
+fn generate_formal_parameter(node oberon_nodes.FormalParameter) string {
+	mut code := ''
+	if node.var {
+		code = 'VAR '
+	}
+	code = '${code}${node.name} : ${generate_type(node.type)}'
+	return code
+}
+
+fn generate_procedure(node oberon_nodes.ProcedureDeclaration) string {
+	mut params := '('
+	for param in node.formal_params {
+		if params != '(' {
+			params = '${params}; '
+		}
+		params = '${params}${generate_formal_parameter(param)}'
+	}
+	params = '${params})'
+
+	proc_name := generate_ident_def(node.name)
+	mut code := 'PROCEDURE ${proc_name}${params}'
+
+	if ret := node.return {
+		code = '${code} : ${generate_qualident(ret)}'
+	}
+	code = '${code};'
+
+	mut type_section := ''
+	mut var_section := ''
+	mut const_section := ''
+	mut body := ''
+
+	for stmt in node.body.statements {
+		match stmt {
+			oberon_nodes.TypeDecl {
+				type_section = '${type_section}${generate_type_section(stmt)}'
+			}
+			oberon_nodes.VarDecl {
+				var_section = '${var_section}${generate_var_section(stmt)}'
+			}
+			oberon_nodes.ConstDecl {
+				const_section = '${const_section}${generate_const_section(stmt)}'
+			}
+			else {
+				body = '${body}\t${generate(stmt)}'
+			}
+		}
+	}
+
+	code = '${code}\n${const_section}${type_section}${var_section}BEGIN\n${body}END ${proc_name};\n'
+
+	return code
 }
 
 fn generate_for_statement(node oberon_nodes.ForStatement) string {

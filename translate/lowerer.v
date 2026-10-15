@@ -35,6 +35,7 @@ mut:
 	symbols []Symbol
 	scope int = -1
 	start_index []int
+	function_return_type ?string
 }
 
 fn (mut ctx Context) add_symbol(name string) Symbol {
@@ -115,8 +116,9 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 		}
 		nodes.FuncNode {
 			ctx.start_context()
-			// lower_func_node(c_node, mut ctx)
-			lowered_nodes << lower(c_node.body, mut ctx)
+			func_node := lower_func_node(c_node, mut ctx)
+			println('lowered func node ${func_node}')
+			lowered_nodes << func_node
 			ctx.end_context()
 		}
 		nodes.DeclNode {
@@ -187,6 +189,12 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 		}
 		nodes.BreakNode {
 			lowered_nodes << oberon_nodes.ExitStatement{}
+		}
+		nodes.FuncCall {
+			lowered_nodes << func_call_to_function_call(c_node, '', mut ctx)
+		}
+		nodes.ReturnNode {
+			lowered_nodes << lower_return_node(c_node, mut ctx)
 		}
 		else {
 			println('unknown lowering')
@@ -1826,9 +1834,59 @@ fn lower_var_decl_lhs(var_decl_lhs nodes.LHS, mut ctx Context) oberon_nodes.VarD
 	return decl
 }
 
-// // todo
-// fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) {
-// 	println('lowering func node')
-//
-// 	lower(func_node.body, mut ctx)
-// }
+fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) oberon_nodes.ProcedureDeclaration {
+	println('lowering func node ${func_node}')
+	ctx.function_return_type = func_node.return
+
+	mut name := func_node.name
+	if name.contains('_') {
+		name = name.snake_to_camel().uncapitalize()
+	}
+	if smb := ctx.find_symbol(name) {
+		name = '${name}Func'
+	}
+
+	mut formal_params := []oberon_nodes.FormalParameter{}
+	for param in func_node.params {
+		formal_param := oberon_nodes.FormalParameter {
+			name: param.name.snake_to_camel()
+			type: to_oberon_type(param.type)
+		}
+		formal_params << formal_param
+	}
+
+	mut procedure := oberon_nodes.ProcedureDeclaration {
+		name: oberon_nodes.IdentDef {
+			name: name
+		}
+		formal_params: formal_params
+		body: oberon_nodes.CompoundNode {
+			statements: lower(func_node.body, mut ctx)
+		}
+	}
+
+	mut return_type := to_oberon_type(func_node.return)
+
+	if return_type is oberon_nodes.Qualident && return_type.name == 'void' {
+		return procedure
+	}
+
+	if return_type is oberon_nodes.BasicType {
+		type := return_type as oberon_nodes.BasicType
+		type_qual := oberon_nodes.Qualident {
+			name: type.write()
+		}
+		procedure.return = type_qual
+	} else {
+		assert_error('probably need to define type "${return_type}" in TYPE section')
+	}
+
+	return procedure
+}
+
+fn lower_return_node(node nodes.ReturnNode, mut ctx Context) oberon_nodes.ReturnStatement {
+	ret_type := ctx.function_return_type or {panic('return type of function not specified')}
+	return oberon_nodes.ReturnStatement {
+		expression: lower_rhs(node.value, ret_type, mut ctx)
+	}
+}

@@ -205,7 +205,7 @@ pub mut:
 	statements []OberonIRNode
 }
 
-pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement //| DeclNode | WhileNode | UnaryOp | FuncNode | ReturnNode
+pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement //| DeclNode | WhileNode | UnaryOp
 
 pub struct CaseStatement {
 pub mut:
@@ -242,3 +242,24 @@ pub mut:
 }
 
 pub struct ExitStatement{}
+
+pub struct ProcedureDeclaration {
+pub:
+	name IdentDef
+	formal_params []FormalParameter
+	body CompoundNode
+pub mut:
+	return ?Qualident // should be basic type, but can also be a pointer to array or record; type should be declared so ident. Is qualident in paper
+}
+
+pub struct FormalParameter {
+pub:
+	var bool = false
+	name string
+	type Type
+}
+
+pub struct ReturnStatement {
+pub:
+	expression Expression
+}
