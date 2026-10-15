@@ -93,7 +93,7 @@ fn get_node_info(line string) nodes.Node {
 	txt := line.trim(' ') // remove later
 	// println('translating line: ${txt}')
 
-  	query := r'^([A-Za-z]+)((?:\s+[A-Za-z]+=`[^`]*`)*\s+)$'
+  	query := r'^([A-Za-z]+)((?:\s+[A-Za-z_]+=`[^`]*`)*\s+)$'
    	mut re := regex.regex_opt(query) or { panic(err) }
 
     re.match_string(txt)
@@ -109,7 +109,7 @@ fn get_node_info(line string) nodes.Node {
 }
 
 fn get_attr(mut node nodes.Node, txt string) {
-  	query := r'([A-Za-z]+)=`([^`]*)`'
+  	query := r'([A-Za-z_]+)=`([^`]*)`'
 
    	mut re := regex.regex_opt(query) or { panic(err) }
     matches := re.find_all_str(txt)
