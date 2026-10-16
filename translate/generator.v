@@ -36,6 +36,9 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.ForStatement {
 			line = generate_for_statement(node)
 		}
+		oberon_nodes.WhileRepeatStatement {
+			line = generate_while_repeat_statement(node)
+		}
 		oberon_nodes.ExitStatement {
 			line = 'EXIT\n'
 		}
@@ -48,6 +51,23 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 	}
 
 	return line
+}
+
+fn generate_while_repeat_statement(node oberon_nodes.WhileRepeatStatement) string {
+	mut code := generate_expression(node.condition)
+
+	mut body := ''
+	for stmt in node.body.statements {
+		body = '${body}\t${generate(stmt)}'
+	}
+
+	if node.repeat {
+		code = 'REPEAT\n${body}UNTIL ${code};\n\n'
+	} else {
+		code = 'WHILE ${code} DO\n${body}END;\n\n'
+	}
+
+	return code
 }
 
 fn generate_formal_parameter(node oberon_nodes.FormalParameter) string {

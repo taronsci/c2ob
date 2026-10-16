@@ -205,7 +205,7 @@ pub mut:
 	statements []OberonIRNode
 }
 
-pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl /* structNode */ | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement //| DeclNode | WhileNode | UnaryOp
+pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement // DeclNode | UnaryOp
 
 pub struct CaseStatement {
 pub mut:
@@ -238,7 +238,7 @@ pub struct WhileRepeatStatement {
 pub mut:
 	condition Expression
 	body CompoundNode
-	while bool
+	repeat bool
 }
 
 pub struct ExitStatement{}
