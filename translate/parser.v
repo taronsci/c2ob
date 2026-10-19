@@ -1029,9 +1029,6 @@ fn member_subscript_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.M
 	steps = build_tree(steps)
 	steps.reverse_in_place()
 
-	// type := get_memsubs_type(steps)!
-	// println('type from node=${node.attributes['type']}\ntype from struct ctxt=${type}')
-
 	mut memsubs := nodes.MemSubs {
 		steps: steps
 		type: node.attributes['type']
@@ -1039,53 +1036,6 @@ fn member_subscript_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.M
 
 	return memsubs
 }
-
-// fn get_memsubs_type(steps []nodes.Access) !string {
-// 	mut key := [2]string{}
-//
-// 	mut curr_name := ''
-// 	mut curr_type := ''
-// 	for step in steps {
-// 		key[0] = curr_type.all_before('*').trim(' ')
-//
-// 		match step.kind {
-// 			.base {
-// 				if step.expr is nodes.RHS {
-// 					if step.expr is nodes.SimpleRHS {
-// 						curr_type = step.expr.type
-// 						continue
-// 					}
-// 				} else {
-// 					return error('unknown base in get_memsubs_type')
-// 				}
-// 			}
-// 			.member {
-// 				if step.expr is string {
-// 					curr_name = step.expr
-// 					key[1] = curr_name
-// 				} else {
-// 					error('unknown member in get_memsubs_type')
-// 				}
-//
-// 				curr_type = strct_ctx.get(key)
-// 			}
-// 			.subscript {
-// 				curr_type = key[0].all_before('[')
-// 			}
-// 			.parenthesis {
-// 				println('parenthesis encounter')
-// 				if step.expr is nodes.MemSubs {
-// 					curr_type = get_memsubs_type(step.expr.steps)!
-// 					// we do not need types of inner memsubs
-// 				} else {
-// 					error('unknown parenthesis in get_memsubs_type')
-// 				}
-// 			}
-// 		}
-// 	}
-//
-// 	return curr_type
-// }
 
 fn build_tree(steps []nodes.Access) []nodes.Access {
 	mut parenthesis_index := -1
@@ -1105,7 +1055,12 @@ fn build_tree(steps []nodes.Access) []nodes.Access {
 
 	mut inner := build_tree(steps[parenthesis_index + 1..])
 	inner.reverse_in_place()
-	container.expr.steps = inner
+
+	if container.expr is nodes.MemSubs {
+		container.expr.steps = inner
+	} else {
+		panic('Access node with kind: parenthesis must have expr type: Memsubs')
+	}
 
 	result << container
 
