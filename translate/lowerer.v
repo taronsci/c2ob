@@ -19,8 +19,7 @@ const mp := {
 // scope for functions
 struct Symbol {
 	name string
-	id int
-	prefix int // ?
+	prefix int
 }
 
 fn (symb Symbol) get_name() string {
@@ -44,13 +43,11 @@ fn (mut ctx Context) add_symbol(name string) Symbol {
 	mut id := 0
 	mut prefix := 0
 	if s := ctx.find_symbol(name) {
-		id = s.id + 1
 		prefix = s.prefix + 1
 	}
 
 	symb := Symbol {
 		name : name
-		id : id
 		prefix : prefix
 	}
 
@@ -122,6 +119,7 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 			println('lowered func node ${func_node}')
 			lowered_nodes << func_node
 			ctx.end_context()
+			ctx.function_return_type = none
 		}
 		nodes.DeclNode {
 			for var_decl in c_node.vars {
@@ -964,12 +962,23 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 
 	symb := ctx.add_symbol(base)
 
+	type := to_oberon_type(node.lhs.type)
+
+	mut scope := oberon_nodes.Scope.private
+	if ctx.function_return_type == none {
+		scope = oberon_nodes.Scope.readwrite
+
+		if node.lhs.type.contains('const') {
+			scope = oberon_nodes.Scope.readonly
+		}
+	}
+
 	var_decl := oberon_nodes.VarDecl {
 		identdef: oberon_nodes.IdentDef {
 			name: symb.get_name()
-			// scope: // global scopes
+			scope: scope
 		}
-		type : to_oberon_type(node.lhs.type)
+		type : type
 	}
 
 	println('lowered lhs is: ${var_decl}')
@@ -980,6 +989,18 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 		designator := to_designator(node.lhs, mut ctx)
 		assignments := lower_assign_node(designator, node.lhs.type, rhs, '=', mut ctx)
 		lowered_nodes << assignments
+	} else if ctx.function_return_type == none {
+		lowered_nodes << oberon_nodes.Assignment {
+			designator: oberon_nodes.Designator {
+				base: oberon_nodes.Qualident {
+					name: symb.get_name()
+				}
+				symbol_name: symb.get_name()
+			}
+			expression: oberon_nodes.SimpleExpression {
+				value: get_next_value_from_type(type, '')
+			}
+		}
 	}
 
 	return lowered_nodes

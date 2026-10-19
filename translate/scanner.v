@@ -6,7 +6,7 @@ import nodes
 import datatypes
 import os
 
-const mp := {
+const mp = {
 	'default' : nodes.NodeName.default
 	'FunctionDecl': nodes.NodeName.function_decl
 	'CompoundStmt': nodes.NodeName.compound_stmt
@@ -93,7 +93,7 @@ fn get_node_info(line string) nodes.Node {
 	txt := line.trim(' ') // remove later
 	// println('translating line: ${txt}')
 
-  	query := r'^([A-Za-z]+)((?:\s+[A-Za-z_]+=`[^`]*`)*\s+)$'
+  	query := r'^([A-Za-z]+)((?:\s+[A-Za-z_]+=`[^`]*`)*\s*)$'
    	mut re := regex.regex_opt(query) or { panic(err) }
 
     re.match_string(txt)
