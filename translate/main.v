@@ -8,7 +8,7 @@ import os
 import io
 import generator
 
-const file_name := '../examples/c_ast/decl.txt'
+const file_name = '../examples/c_ast/arrays.txt'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -44,6 +44,8 @@ fn begin(mut reader io.BufferedReader) ! {
 		file.close()
 	}
 
+	mut ctx := lowerer.Context{}
+
 	for {
 		reader.peek(1) or {
 			if reader.end_of_stream() {
@@ -58,8 +60,6 @@ fn begin(mut reader io.BufferedReader) ! {
 		c_node := parser.handle_node(next_node, mut reader)!
 		println('node is: ${c_node}')
 		// c_nodes << c_node
-
-		mut ctx := lowerer.Context {}
 
 		oberon_nodes := lowerer.lower(c_node, mut ctx)
 		for node in oberon_nodes {

@@ -15,7 +15,7 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.ConstDecl {
 			line = generate_const_section(node)
 		}
-		oberon_nodes.VarDecl {
+		oberon_nodes.VariableDecl {
 			line = generate_var_section(node)
 		}
 		oberon_nodes.TypeDecl {
@@ -107,7 +107,7 @@ fn generate_procedure(node oberon_nodes.ProcedureDeclaration) string {
 			oberon_nodes.TypeDecl {
 				type_section = '${type_section}${generate_type_section(stmt)}'
 			}
-			oberon_nodes.VarDecl {
+			oberon_nodes.VariableDecl {
 				var_section = '${var_section}${generate_var_section(stmt)}'
 			}
 			oberon_nodes.ConstDecl {
@@ -233,7 +233,7 @@ fn generate_assignment(node oberon_nodes.Assignment) string {
 }
 
 fn generate_designator(node oberon_nodes.Designator) string {
-	if node.base is oberon_nodes.MemSubs {
+	if node.base is oberon_nodes.MemberSubscript {
 		return generate_memsubs(node.base)
 	}
 	if node.deref_level != 0 {
@@ -242,7 +242,7 @@ fn generate_designator(node oberon_nodes.Designator) string {
 	return node.symbol_name
 }
 
-fn generate_memsubs(node oberon_nodes.MemSubs) string {
+fn generate_memsubs(node oberon_nodes.MemberSubscript) string {
 	mut str := ''
 	for step in node.steps {
 		str = '${str}${generate_access(step)}'
@@ -253,7 +253,7 @@ fn generate_memsubs(node oberon_nodes.MemSubs) string {
 	return str
 }
 
-fn generate_access(node oberon_nodes.Access) string {
+fn generate_access(node oberon_nodes.MemSubsAccess) string {
 	mut str := ''
 	match node.kind {
 		.member {
@@ -299,7 +299,7 @@ fn generate_expression(node oberon_nodes.Expression) string {
 		oberon_nodes.BinaryExpression {
 			str = generate_binary_expression(node, 0)
 		}
-		oberon_nodes.MemSubs {
+		oberon_nodes.MemberSubscript {
 			str = generate_memsubs(node)
 		}
 		oberon_nodes.FunctionCall {
@@ -356,7 +356,7 @@ fn generate_const_section(decl oberon_nodes.ConstDecl) string {
 	return out
 }
 
-fn generate_var_section(var oberon_nodes.VarDecl) string {
+fn generate_var_section(var oberon_nodes.VariableDecl) string {
 	mut out := 'VAR\n'
 
 	// for var in vars {

@@ -24,7 +24,7 @@ pub:
 
 pub struct RecordType {
 pub:
-	fields []VarDecl
+	fields []VariableDecl
 }
 
 pub struct PointerType {
@@ -34,7 +34,7 @@ pub:
 
 pub struct ProcedureType {
 pub mut:
-	params []VarDecl
+	params []VariableDecl
 	return_type ?Type
 }
 
@@ -86,7 +86,7 @@ pub enum CastType {
 
 // nodes.LHS becomes this for DeclStmt
 // this is for VAR section
-pub struct VarDecl {
+pub struct VariableDecl {
 pub mut:
 	identdef IdentDef
 	type Type // if type is defined in TYPE section then the return can be qualident
@@ -126,7 +126,7 @@ pub mut:
 }
 
 // corresponds to nodes.LHSBase. string is qualident
-pub type DesignatorBase = Qualident | MemSubs | BinaryExpression // is binary op good here? is for pointer arithmetic
+pub type DesignatorBase = Qualident | MemberSubscript | BinaryExpression // is binary op good here? is for pointer arithmetic
 
 // corresponds to nodes.LHS
 pub struct Designator {
@@ -151,15 +151,15 @@ pub:
 }
 
 // from here
-pub struct MemSubs {
+pub struct MemberSubscript {
 pub mut:
-	steps []Access
+	steps []MemSubsAccess
 	cast CastType
 }
 
 pub type AccessExpr = Expression | string // | MemSubs // maybe memsubs is not needed here
 
-pub struct Access {
+pub struct MemSubsAccess {
 pub mut:
     kind AccessKind
     expr AccessExpr
@@ -186,39 +186,39 @@ pub:
 }
 
 // same as RHS
-pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemSubs | UnaryExpression
+pub type Expression = SimpleExpression | BinaryExpression | FunctionCall | MemberSubscript | UnaryExpression
 
 pub struct IfStatement {
 pub mut:
-	branches []IfBranch
-	else_body ?CompoundNode
+	branches []IfStmtBranch
+	else_body ?CompoundStatement
 }
 
-pub struct IfBranch {
+pub struct IfStmtBranch {
 pub mut:
 	condition Expression
-	body CompoundNode
+	body CompoundStatement
 }
 
-pub struct CompoundNode {
+pub struct CompoundStatement {
 pub mut:
 	statements []OberonIRNode
 }
 
-pub type OberonIRNode = CompoundNode | VarDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement // DeclNode | UnaryOp
+pub type OberonIRNode = CompoundStatement | VariableDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement // DeclNode | UnaryOp
 
 pub struct CaseStatement {
 pub mut:
 	controlling_expr Expression
-	cases []CaseNode
-	else CompoundNode
+	cases []CaseStmtCase
+	else CompoundStatement
 }
 
-pub struct CaseNode {
+pub struct CaseStmtCase {
 pub:
 	case Expression
 pub mut:
-	body CompoundNode
+	body CompoundStatement
 }
 
 pub struct ForStatement {
@@ -226,18 +226,18 @@ pub mut:
 	beg Assignment
 	end Expression
 	step SimpleExpression // const expression
-	body CompoundNode
+	body CompoundStatement
 }
 
 pub struct LoopStatement {
 pub mut:
-	body CompoundNode
+	body CompoundStatement
 }
 
 pub struct WhileRepeatStatement {
 pub mut:
 	condition Expression
-	body CompoundNode
+	body CompoundStatement
 	repeat bool
 }
 
@@ -247,7 +247,7 @@ pub struct ProcedureDeclaration {
 pub:
 	name IdentDef
 	formal_params []FormalParameter
-	body CompoundNode
+	body CompoundStatement
 pub mut:
 	return ?Qualident // should be basic type, but can also be a pointer to array or record; type should be declared so ident. Is qualident in paper
 }
