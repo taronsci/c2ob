@@ -62,9 +62,8 @@ pub enum NodeName {
 }
 
 pub struct VarDecl {
-pub:
-	lhs LHS
 pub mut:
+	lhs LHS
 	value ?RHS
 }
 
@@ -78,7 +77,7 @@ pub:
 	operator string
 	position string // only matters for ++ and --
 	variable RHS
-	type string
+	type Type
 }
 
 // operator != none  → left + right exist
@@ -89,7 +88,7 @@ pub:
    	left ?&BinaryOp
     right ?&BinaryOp
     value ?RHS
-    type string
+    type Type
 }
 
 pub struct SwitchNode {
@@ -119,15 +118,15 @@ pub type LHSBase = string | BinaryOp | MemSubs
 pub struct LHS {
 pub:
 	base LHSBase
-	type string // if base is MemSubs, type will be empty
 pub mut:
+	type Type // if base is MemSubs, type will be empty
 	deref_level u8
 }
 
 pub struct MemSubs {
 pub mut:
 	steps []Access // first is base
-	type string // duplicated for LHS, but needed for RHS
+	type Type // duplicated for LHS, but needed for RHS
 }
 
 pub type AccessExpr = RHS | string | MemSubs
@@ -155,13 +154,22 @@ pub enum AccessKind {
 pub struct SimpleRHS {
 pub mut:
 	value string
-	type string
+	type Type
+}
+
+pub fn (rhs RHS) is_string() bool {
+	mut ans := false
+	if rhs is SimpleRHS {
+		ans = rhs.value[0] == u8(`"`) && rhs.value[rhs.value.len-1] == u8(`"`)
+	}
+	return ans
 }
 
 pub struct FuncNode {
 pub:
 	name string
-	return string
+	return Type
+	variadic bool
 pub mut:
 	params []ParamNode
 	body CompoundNode
@@ -170,13 +178,13 @@ pub mut:
 pub struct ParamNode {
 pub:
 	name string
-	type string
+	type Type
 }
 
 pub struct EnumNode {
 pub:
 	name string
-	type string
+	type Type
 	consts []EnumConstNode
 }
 
@@ -197,13 +205,13 @@ pub mut:
 pub struct StructField {
 pub:
 	name string
-	type string
+	type Type
 }
 
 pub struct TypedefNode {
 pub:
 	name string
-	type string
+	type Type
 }
 
 pub struct Conditional {
@@ -211,7 +219,7 @@ pub:
 	condition RHS
 	result_true RHS
 	result_false RHS
-	type string
+	type Type
 }
 
 pub type RHS = SimpleRHS | BinaryOp | MemSubs | Conditional | FuncCall | UnaryOp | InitArrayNode
@@ -219,7 +227,7 @@ pub type RHS = SimpleRHS | BinaryOp | MemSubs | Conditional | FuncCall | UnaryOp
 pub struct FuncCall {
 pub:
 	name string
-	type string // this is return type
+	type Type // this is return type
 pub mut:
 	params []CallParam
 }
@@ -227,14 +235,14 @@ pub mut:
 pub struct CallParam {
 pub mut:
 	argument RHS
-	expected_type string
+	expected_type Type
 	// conversion type that happened? Real node hidden under Unexposed expr
 }
 
 pub struct InitArrayNode {
 pub mut:
 	values []Initializer
-	type string
+	type Type
 }
 
 pub type Initializer = RHS | InitArrayNode
@@ -254,7 +262,7 @@ pub:
 	condition Condition			// BinaryOp (can be more than 1, but gives warning)
 	increment []Increment		// UnaryOp(++,--), BinaryOp(+=, *=) or can be binary op `,` with unary or binary updates
 	body CompoundNode
-}
+} // should probably make condition RHS and restrict in lowering if i want.
 
 pub struct IfNode {
 pub mut:
@@ -270,7 +278,7 @@ pub mut:
 
 pub struct CompoundNode {
 pub mut:
-	statements []IRNode
+	statements []FullCNode
 }
 
 pub struct WhileNode {
@@ -285,7 +293,150 @@ pub struct ContinueNode{}
 
 pub type IRNode = CompoundNode | DeclNode | ForNode | IfNode | WhileNode | SwitchNode | UnaryOp | AssignNode | FuncCall | FuncNode | EnumNode | StructNode | TypedefNode | BinaryOp | ReturnNode | BreakNode | ContinueNode | VarDecl | Expr
 
+pub struct FullCNode {
+pub:
+	c_node IRNode
+	line int
+	column int
+}
+
 pub struct Expr {
 pub:
 	expr string
+}
+
+pub enum Category {
+	primitive
+	struct
+	enum
+	union
+}
+
+pub struct Qualifiers {
+pub mut:
+	const bool
+	volatile bool
+	reserved bool
+}
+
+pub struct ArrayLayer {
+pub mut:
+	dimension ?u8
+	dim ?SimpleRHS
+}
+
+pub struct PointerLayer {}
+
+pub struct FunctionLayer {
+pub mut:
+	param_count ?u8
+	variadic bool
+	param_types []Type
+}
+
+pub type LayerType = ArrayLayer | PointerLayer | FunctionLayer
+
+pub struct Layer {
+pub:
+	qualifiers Qualifiers
+pub mut:
+	layer_type LayerType
+}
+
+pub struct Type {
+pub:
+	qualifiers Qualifiers
+	category Category
+	base_name string
+pub mut:
+	layers []Layer
+}
+
+pub fn (type Type) strip_layer() Type {
+	if type.layers.len == 0 {
+		return Type {
+			...type
+		}
+	}
+
+	mut layers := type.layers.clone()
+	layers.delete(0)
+
+	return Type {
+		...type
+		layers: layers
+	}
+}
+
+pub fn (type Type) strip_array_layers() Type {
+	if type.layers.len == 0 {
+		return Type {
+			...type
+		}
+	}
+
+	mut layers := type.layers.clone()
+
+	for l in type.layers {
+		if l.layer_type is ArrayLayer {
+			layers.delete(0)
+		}
+	}
+
+	return Type {
+		...type
+		layers: layers
+	}
+}
+
+pub fn (type Type) is_callback() bool {
+	if type.layers.len < 2 {
+		return false
+	}
+
+	return type.layers[0].layer_type is nodes.PointerLayer && type.layers[1].layer_type is nodes.FunctionLayer
+}
+
+pub fn (type Type) is_pointer() bool {
+	if type.layers.len < 1 {
+		return false
+	}
+
+	return type.layers[0].layer_type is nodes.PointerLayer
+}
+
+pub fn (type Type) is_array() bool {
+	if type.layers.len < 1 {
+		return false
+	}
+
+	return type.layers[0].layer_type is nodes.ArrayLayer
+}
+
+pub fn (type Type) is_void_pointer() bool {
+	return type.layers.len == 1 && type.is_pointer() && type.base_name == 'void'
+}
+
+pub fn (type Type) is_char_pointer() bool {
+	return type.layers.len == 1 && type.category == Category.primitive && type.is_pointer() && type.base_name == 'char'
+}
+
+pub fn (type Type) is_int() bool {
+	return type.layers.len == 0 && type.category == Category.primitive && type.base_name == 'int'
+}
+
+pub fn (type Type) is_int_pointer() bool {
+	return type.layers.len == 1 && type.category == Category.primitive && type.is_pointer() && type.base_name == 'int'
+}
+
+pub fn (type Type) is_char() bool {
+	return type.layers.len == 0 && type.category == Category.primitive && type.base_name == 'char'
+}
+
+pub fn (type Type) is_double() bool {
+	return type.layers.len == 0 && type.category == Category.primitive && type.base_name == 'double'
+}
+
+pub fn (type Type) is_struct_pointer() bool {
+	return type.category == Category.struct && type.is_pointer()
 }

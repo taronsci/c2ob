@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 
 struct VisitorData {
     int depth;
@@ -155,16 +156,257 @@ void printSourceRange(CXTranslationUnit tu, CXSourceRange range)
 
     CXString filename = clang_getFileName(startFile);
     // source=%u:%u-%u:%u
-    printf(" offsets=`%u-%u`",
+    printf(" line=`%u` column=`%u` offsets=`%u-%u`",
            // clang_getCString(filename),
-           // startLine,
-           // startColumn,
+           startLine,
+           startColumn,
            // endLine,
            // endColumn,
            startOffset,
            endOffset);
 
     clang_disposeString(filename);
+}
+
+typedef struct {
+    char *data;
+    size_t len;
+    size_t cap;
+    int failed;
+} Buffer;
+
+static void appendf(Buffer *b, const char *fmt, ...) {
+    if (b->failed)
+        return;
+
+    va_list ap;
+    va_start(ap, fmt);
+    va_list copy;
+    va_copy(copy, ap);
+    int needed = vsnprintf(NULL, 0, fmt, copy);
+    va_end(copy);
+
+    if (needed < 0) {
+        b->failed = 1;
+        va_end(ap);
+        return;
+    }
+
+    size_t required = b->len + (size_t)needed + 1;
+    if (required > b->cap) {
+        size_t cap = b->cap ? b->cap : 128;
+        while (cap < required)
+            cap *= 2;
+
+        char *p = realloc(b->data, cap);
+        if (!p) {
+            b->failed = 1;
+            va_end(ap);
+            return;
+        }
+        b->data = p;
+        b->cap = cap;
+    }
+
+    vsnprintf(b->data + b->len, b->cap - b->len, fmt, ap);
+    b->len += (size_t)needed;
+    va_end(ap);
+}
+
+static void append_qualifiers(Buffer *b, CXType type) {
+    if (clang_isConstQualifiedType(type)) {
+        appendf(b, "C");
+    }
+    if (clang_isVolatileQualifiedType(type)) {
+        appendf(b, "V");
+    }
+    if (clang_isRestrictQualifiedType(type)) {
+        appendf(b, "R");
+    }
+}
+
+static void append_layer_separator(Buffer *layers, int *has_layer) {
+    if (*has_layer) {
+        appendf(layers, ",");
+    }
+    *has_layer = 1;
+}
+
+/* Produces a newly allocated DSL string, or NULL on allocation failure. */
+static char *format_type(CXType type, int depth) {
+    if (depth > 128 || type.kind == CXType_Invalid)
+        return NULL;
+
+    Buffer layers = {0};
+    int has_layer = 0;
+
+    /* Follow wrappers from the outside inward; save them for output after
+       the base type. Function arguments are formatted recursively. */
+    for (int i = 0; i < 128; ++i) {
+        switch (type.kind) {
+        case CXType_Pointer:
+            append_layer_separator(&layers, &has_layer);
+            append_qualifiers(&layers, type);
+            appendf(&layers, "P");
+            type = clang_getPointeeType(type);
+            continue;
+
+        case CXType_ConstantArray:
+        case CXType_IncompleteArray:
+        case CXType_VariableArray:
+        case CXType_DependentSizedArray: {
+            append_layer_separator(&layers, &has_layer);
+            append_qualifiers(&layers, type);
+
+            if (type.kind == CXType_ConstantArray) {
+                long long n = clang_getArraySize(type);
+                if (n >= 0)
+                    appendf(&layers, "A%lld", n);
+                else
+                    appendf(&layers, "A?");
+            } else {
+                appendf(&layers, "A?");
+            }
+
+            type = clang_getArrayElementType(type);
+            continue;
+        }
+
+        case CXType_FunctionProto:
+        case CXType_FunctionNoProto: {
+            append_layer_separator(&layers, &has_layer);
+            append_qualifiers(&layers, type);
+
+            int n = clang_getNumArgTypes(type);
+            if (n < 0) {
+                appendf(&layers, "F?");
+            } else {
+                appendf(&layers, "F%d", n);
+
+                CXType fn_type = clang_getCanonicalType(type);
+                if (fn_type.kind == CXType_FunctionProto &&
+                    clang_isFunctionTypeVariadic(fn_type)) {
+                    appendf(&layers, "v", n);
+                }
+
+                /* F0 has no argument list; F<N> with N > 0 includes it. */
+                if (n > 0) {
+                    appendf(&layers, "(");
+                    for (int argIndex = 0; argIndex < n; ++argIndex) {
+                        if (argIndex)
+                            appendf(&layers, ";"); // this was `,` changed it to not confuse with layer comma, might separate later
+
+                        CXType arg = clang_getArgType(type, (unsigned)argIndex);
+                        if (arg.kind == CXType_Invalid) {
+                            layers.failed = 1;
+                            break;
+                        }
+
+                        char *argType = format_type(arg, depth + 1);
+                        if (!argType) {
+                            layers.failed = 1;
+                            break;
+                        }
+                        appendf(&layers, "%s", argType);
+                        free(argType);
+                    }
+                    appendf(&layers, ")");
+                }
+            }
+
+            type = clang_getResultType(type);
+            continue;
+        }
+
+        default:
+            goto found_base;
+        }
+    }
+
+found_base:
+    if (layers.failed) {
+        free(layers.data);
+        return NULL;
+    }
+
+    Buffer result = {0};
+
+    append_qualifiers(&result, type);
+
+    char category = 'p';
+    char baseName[512] = "";
+
+    /* Resolve elaborated types such as "struct Point" to their named type. */
+    while (type.kind == CXType_Elaborated) {
+        CXType named = clang_Type_getNamedType(type);
+        if (named.kind == CXType_Invalid || clang_equalTypes(named, type))
+            break;
+        type = named;
+    }
+
+    if (type.kind == CXType_Record) {
+        CXCursor decl = clang_getTypeDeclaration(type);
+        enum CXCursorKind kind = clang_getCursorKind(decl);
+
+        if (kind == CXCursor_StructDecl)
+            category = 's';
+        else if (kind == CXCursor_UnionDecl)
+            category = 'u';
+
+        CXString name = clang_getCursorSpelling(decl);
+        const char *text = clang_getCString(name);
+        if (text && text[0])
+            snprintf(baseName, sizeof baseName, "%s", text);
+        clang_disposeString(name);
+    } else if (type.kind == CXType_Enum) {
+        category = 'e';
+
+        CXCursor decl = clang_getTypeDeclaration(type);
+        CXString name = clang_getCursorSpelling(decl);
+        const char *text = clang_getCString(name);
+        if (text && text[0])
+            snprintf(baseName, sizeof baseName, "%s", text);
+        clang_disposeString(name);
+    }
+
+    if (!baseName[0]) {
+        CXType unqualified = clang_getUnqualifiedType(type);
+        CXString spelling = clang_getTypeSpelling(unqualified);
+        const char *text = clang_getCString(spelling);
+        if (text)
+            snprintf(baseName, sizeof baseName, "%s", text);
+        clang_disposeString(spelling);
+    }
+
+    appendf(&result, "%c:%s|", category, baseName);
+    if (layers.data)
+        appendf(&result, "%s", layers.data);
+
+    free(layers.data);
+
+    if (result.failed) {
+        free(result.data);
+        return NULL;
+    }
+
+    if (!result.data)
+        return strdup("");
+
+    return result.data;
+}
+
+static const char *storage_name(enum CX_StorageClass sc) {
+    switch (sc) {
+    case CX_SC_Extern:                return "extern";
+    case CX_SC_Static:                return "static";
+    case CX_SC_Auto:                  return "auto";
+    case CX_SC_Register:              return "register";
+    case CX_SC_PrivateExtern:         return "private_extern";
+    case CX_SC_OpenCLWorkGroupLocal:  return "opencl_work_group_local";
+    case CX_SC_None:
+    case CX_SC_Invalid:
+    default:                          return NULL;
+    }
 }
 
 /*
@@ -196,15 +438,31 @@ enum CXChildVisitResult visitor(CXCursor cursor,
 
     if (cursorKind == CXCursor_FunctionDecl) {
 
-        CXType resultType = clang_getResultType(type);
-        CXString resultTypeName = clang_getTypeSpelling(resultType);
+        printf(" variadic=`");
+        if (clang_Cursor_isVariadic(cursor)) {
+            printf("true`");
+        } else {
+            printf("false`");
+        }
 
-        printf(" return=`%s`",
-               clang_getCString(resultTypeName));
+        CXType resultType = clang_getResultType(type);
+        // CXString resultTypeName = clang_getTypeSpelling(resultType);
+
+        char *dsl = format_type(resultType, 0);
+        if (dsl) {
+            printf(" return=`%s`", dsl);
+            free(dsl);
+        }
+        // printf(" return=`%s`",
+               // clang_getCString(resultTypeName));
 
         unsigned numArgs = clang_Cursor_getNumArguments(cursor);
 
-        printf(" args_count=`%u` args=`[", numArgs);
+        printf(" args_count=`%u`", numArgs);
+    /*
+        if (numArgs > 0) {
+            printf(" args=`");
+        }
 
         for (unsigned i = 0; i < numArgs; i++) {
             CXCursor arg = clang_Cursor_getArgument(cursor, i);
@@ -212,34 +470,47 @@ enum CXChildVisitResult visitor(CXCursor cursor,
             CXType argType = clang_getCursorType(arg);
             CXString argTypeName = clang_getTypeSpelling(argType);
 
-            if (i)
-                printf(",");
+            if (i) {
+                printf(";");
+            }
 
-            printf("%s",
-                   clang_getCString(argTypeName));
+            char *dsl = format_type(argType, 0);
+            if (dsl) {
+                printf("%s", dsl);
+                free(dsl);
+            }
+            // printf("%s",
+                   // clang_getCString(argTypeName));
 
             clang_disposeString(argTypeName);
         }
+    */
 
-        printf("]`");
+        if (numArgs > 0){
+            printf("`");
+        }
+        // printf("`");
 
-        clang_disposeString(resultTypeName);
+        // clang_disposeString(resultTypeName);
 
     } else if (cursorKind == CXCursor_UnaryOperator) {
         printUnaryOperator(data->tu, cursor);
-    } else if (cursorKind == CXCursor_CStyleCastExpr) {
-        CXSourceRange range = clang_getCursorExtent(cursor);
-        printSourceRange(data->tu, range);
     } else if (cursorKind == CXCursor_TypedefDecl) {
         CXType underlyingType = clang_getTypedefDeclUnderlyingType(cursor);
-        CXString underlyingTypeName =
-            clang_getTypeSpelling(underlyingType);
+        // CXString underlyingTypeName =
+            // clang_getTypeSpelling(underlyingType);
+//
+        // const char *underlyingTypeStr =
+            // clang_getCString(underlyingTypeName);
+//
+        // if (underlyingTypeStr && underlyingTypeStr[0])
+            // printf(" underlying=`%s`", underlyingTypeStr);
 
-        const char *underlyingTypeStr =
-            clang_getCString(underlyingTypeName);
-
-        if (underlyingTypeStr && underlyingTypeStr[0])
-            printf(" underlying=`%s`", underlyingTypeStr);
+        char *dsl = format_type(underlyingType, 0);
+        if (dsl) {
+            printf(" underlying=`%s`", dsl);
+            free(dsl);
+        }
 
         // if (underlyingType.kind == CXType_Pointer) {
             // CXType pointee = clang_getPointeeType(underlyingType);
@@ -249,16 +520,29 @@ enum CXChildVisitResult visitor(CXCursor cursor,
             // }
         // }
 
-        clang_disposeString(underlyingTypeName);
+        // clang_disposeString(underlyingTypeName);
     }
 
-    CXString typeName = clang_getTypeSpelling(type);
-    const char *typeStr = clang_getCString(typeName);
+    char *dsl = format_type(type, 0);
+    if (dsl) {
+        printf(" type=`%s`", dsl);
+        free(dsl);
+    }
 
-    if (typeStr && typeStr[0])
-        printf(" type=`%s`", typeStr);
+    const char *storage = storage_name(clang_Cursor_getStorageClass(cursor));
+    if (storage)
+        printf(" storage=`%s`", storage);
 
-    clang_disposeString(typeName);
+    CXSourceRange range = clang_getCursorExtent(cursor);
+    printSourceRange(data->tu, range);
+
+//     CXString typeName = clang_getTypeSpelling(type);
+//     const char *typeStr = clang_getCString(typeName);
+//
+//     if (typeStr && typeStr[0])
+//         printf(" type=`%s`", typeStr);
+//
+//     clang_disposeString(typeName);
 
     /*
      * Print literal values.

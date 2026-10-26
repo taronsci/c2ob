@@ -57,11 +57,13 @@ fn begin(mut reader io.BufferedReader) ! {
 		}
 
 		next_node := scanner.get_next(mut reader)!
-		c_node := parser.handle_node(next_node, mut reader)!
-		println('node is: ${c_node}')
+		full_c_node := parser.handle_full_node(next_node, mut reader)!
+		// println('full C node is: ${full_c_node}')
 		// c_nodes << c_node
 
-		oberon_nodes := lowerer.lower(c_node, mut ctx)
+		oberon_nodes := lowerer.lower_full_node(full_c_node, mut ctx)
+		println('Oberon nodes are: ${oberon_nodes}')
+
 		for node in oberon_nodes {
 			line := generator.generate(node)
 			file.write_string(line) or {

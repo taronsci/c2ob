@@ -18,6 +18,9 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 		oberon_nodes.VariableDecl {
 			line = generate_var_section(node)
 		}
+		oberon_nodes.New {
+			line = generate_new(node)
+		}
 		oberon_nodes.TypeDecl {
 			line = generate_type_section(node)
 		}
@@ -51,6 +54,10 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 	}
 
 	return line
+}
+
+fn generate_new(node oberon_nodes.New) string {
+	return 'NEW(${generate_designator(node.designator)}, ${node.size});\n'
 }
 
 fn generate_while_repeat_statement(node oberon_nodes.WhileRepeatStatement) string {
@@ -236,10 +243,13 @@ fn generate_designator(node oberon_nodes.Designator) string {
 	if node.base is oberon_nodes.MemberSubscript {
 		return generate_memsubs(node.base)
 	}
-	if node.deref_level != 0 {
+	mut desig := node.symbol_name
+	if node.deref_level == 1 {
+		desig = '${desig}^'
+	} else if node.deref_level > 1 {
 		println('unknown: dereferenced lhs not supported in generator yet')
 	}
-	return node.symbol_name
+	return desig
 }
 
 fn generate_memsubs(node oberon_nodes.MemberSubscript) string {

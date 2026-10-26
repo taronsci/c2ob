@@ -16,7 +16,9 @@ const mp = {
 	'double':  oberon_nodes.BasicType.longreal
 }
 
-// scope for functions
+const boolean_type = nodes.Type{base_name:'boolean'}
+const empty_type = nodes.Type{}
+
 struct Symbol {
 	name string
 	postfix int
@@ -37,7 +39,7 @@ mut:
 	start_index []int
 
 	current_scope Scope = Scope.global
-	function_return_type ?string
+	function_return_type ?nodes.Type
 	continue_in_loop bool
 }
 
@@ -97,27 +99,22 @@ fn assert_error(message string) {
 	assert 1 == 0, '${message}'
 }
 
-// not used for now
-// pub fn lower_nodes(c_nodes []nodes.IRNode, mut ctx Context) {
-// 	for node in c_nodes {
-// 		lowerer.lower(node, mut ctx)
-// 	}
-// }
+pub fn lower_full_node(full_c_node nodes.FullCNode, mut ctx Context) []oberon_nodes.OberonIRNode {
+	ans := lower(full_c_node.c_node, mut ctx)
+	println('lowered: ${ans}')
+	return ans
+}
 
-// takes c_node, outputs Oberon node
 pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
-	// println('ctx is ${ctx}')
 	mut lowered_nodes := []oberon_nodes.OberonIRNode{}
 
 	match c_node {
 		nodes.StructNode {
 			record := lower_struct_node(c_node)
 			lowered_nodes << record
-			println('lowered struct: ${record}')
 		}
 		nodes.EnumNode {
 			type, constant := lower_enum_node(c_node)
-			println('lowered enum: ${constant}')
 			lowered_nodes << type
 			lowered_nodes << constant
 		}
@@ -136,7 +133,6 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 			}
 
 			func_node := lower_func_node(c_node, mut ctx)
-			println('lowered func node ${func_node}')
 			lowered_nodes << func_node
 
 			ctx.current_scope = Scope.global
@@ -149,7 +145,24 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 			}
 		}
 		nodes.VarDecl {
-			lowered_nodes << lower_var_decl(c_node, mut ctx)
+			mut processed := false
+			if rhs := c_node.value {
+				if c_node.lhs.type.is_char_pointer() && rhs.is_string() {
+					processed = true
+					name := c_node.lhs.base as string
+					sym := ctx.add_symbol(name)
+					const_decl := oberon_nodes.ConstDecl {
+						identdef: oberon_nodes.IdentDef {
+							name: sym.get_name()
+						}
+						const_expr: lower_rhs(rhs, empty_type, mut ctx)
+					}
+					lowered_nodes << const_decl
+				}
+			}
+			if !processed {
+				lowered_nodes << lower_var_decl(c_node, mut ctx)
+			}
 		}
 		nodes.AssignNode {
 			designator := to_designator(c_node.lhs, mut ctx)
@@ -159,14 +172,12 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 		nodes.ForNode {
 			ctx.start_context()
 			lowered := lower_for_node(c_node, mut ctx)
-			println('lowered for node is ${lowered}')
 			ctx.end_context()
 			lowered_nodes << lowered
 		}
 		nodes.CompoundNode {
-			println('lowering cmpd node')
 			for stmt in c_node.statements {
-				lowered_nodes << lower(stmt, mut ctx)
+				lowered_nodes << lower_full_node(stmt, mut ctx)
 			}
 		}
 		nodes.IfNode {
@@ -174,17 +185,16 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 			if_node := lower_if_node(c_node, mut ctx)
 			lowered_nodes << if_node
 			ctx.end_context()
-			println('lowered if node ${if_node}')
 		}
 		nodes.UnaryOp {
 			// i should make sure this is called for standalone ++ or -- operations
-			if c_node.type.contains('*') { // ugly
-				type := c_node.type[..c_node.type.len-1].trim_right(' ')
-				if type.contains('*') {
-					assert_error('check this')
+			if c_node.type.is_pointer() {
+				stripped_type := c_node.type.strip_layer()
+				if stripped_type.is_pointer() {
+					assert_error('double pointer arithmetic not allowed yet')
 				}
 
-				type_size_const := pointer_arithmetic_const(type)
+				type_size_const := pointer_arithmetic_const(c_node.type) // should be ok to pass non-stripped type here
 				lowered_nodes << type_size_const
 			}
 
@@ -195,8 +205,6 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 		}
 		nodes.SwitchNode {
 			case_stmt := lower_switch_node(c_node, mut ctx)
-			println('lowered switch node ${case_stmt}')
-
 			lowered_nodes << case_stmt
 		}
 		nodes.BreakNode {
@@ -217,7 +225,7 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 			lowered_nodes << oberon_nodes.ExitStatement{}
 		}
 		nodes.FuncCall {
-			lowered_nodes << func_call_to_function_call(c_node, '', mut ctx)
+			lowered_nodes << func_call_to_function_call(c_node, empty_type, mut ctx)
 		}
 		nodes.ReturnNode {
 			lowered_nodes << lower_return_node(c_node, mut ctx)
@@ -228,7 +236,6 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 		nodes.WhileNode {
 			ctx.start_context()
 			lowered := lower_while_node(c_node, mut ctx)
-			println('lowered while node is ${lowered}')
 			ctx.end_context()
 			lowered_nodes << lowered
 		}
@@ -243,7 +250,7 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 fn lower_while_node(node nodes.WhileNode, mut ctx Context) []oberon_nodes.OberonIRNode {
 	mut lowered_nodes := []oberon_nodes.OberonIRNode{}
 
-	mut condition := lower_rhs(node.condition, 'boolean', mut ctx)
+	mut condition := lower_rhs(node.condition, boolean_type, mut ctx)
 	if node.do_while {
 		condition = logical_not(condition)
 	}
@@ -256,7 +263,9 @@ fn lower_while_node(node nodes.WhileNode, mut ctx Context) []oberon_nodes.Oberon
 	}
 
 	mut loop_body_stmts := []oberon_nodes.OberonIRNode{}
-	loop_body_stmts << lower(node.body, mut ctx)
+	for n in node.body.statements {
+		loop_body_stmts << lower_full_node(n, mut ctx)
+	}
 
 	loop_body := main_loop_body(mut loop_body_stmts, brk_cont, mut ctx)
 
@@ -438,12 +447,12 @@ fn get_constant_step(step nodes.Increment) ?nodes.SimpleRHS {
 			if step.operator == '++' {
 				return nodes.SimpleRHS {
 					value: '1'
-					type: 'int'
+					type: nodes.Type{base_name:'int'}
 				}
 			} else if step.operator == '--' {
 				return nodes.SimpleRHS {
 					value: '-1' // this is shortcut
-					type: 'int'
+					type: nodes.Type{base_name:'int'}
 				}
 			}
 		}
@@ -502,7 +511,7 @@ fn contains_break_or_continue(node nodes.IRNode) BreakContinue {
 		}
 		nodes.CompoundNode {
 			for stmt in node.statements {
-				brk_cont := contains_break_or_continue(stmt)
+				brk_cont := contains_break_or_continue(stmt.c_node)
 				ans.exists_break ||= brk_cont.exists_break
 				ans.exists_continue ||= brk_cont.exists_continue
 
@@ -553,15 +562,18 @@ fn lower_for(node nodes.ForNode, details ForStmtDetails, brk_cont BreakContinue,
 	}
 
 	mut loop_body_stmts := []oberon_nodes.OberonIRNode{}
-	loop_body_stmts << lower(node.body, mut ctx)
+	for n in node.body.statements {
+		loop_body_stmts << lower_full_node(n, mut ctx)
+	}
+
 	loop_body_stmts << lower_for_update(node.increment, mut ctx, details.step)
 
 	loop_body := main_loop_body(mut loop_body_stmts, brk_cont, mut ctx)
 
 	for_stmt := oberon_nodes.ForStatement {
 		beg: beginning
-		end: lower_rhs(details.bound, 'int', mut ctx)
-		step: lower_rhs(details.step_size, 'int', mut ctx) as oberon_nodes.SimpleExpression
+		end: lower_rhs(details.bound, details.controlling_variable.lhs.type, mut ctx)
+		step: lower_rhs(details.step_size, details.controlling_variable.lhs.type, mut ctx) as oberon_nodes.SimpleExpression
 		body: oberon_nodes.CompoundStatement {
 			statements: loop_body
 		}
@@ -718,18 +730,18 @@ fn lower_for_node(node nodes.ForNode, mut ctx Context) []oberon_nodes.OberonIRNo
 	mut expr := oberon_nodes.Expression{}
 	match node.condition {
 		nodes.BinaryOp {
-			bin_expr, side_effects := binary_op_to_binary_expression(node.condition, 'boolean', mut ctx) // boolean is int in C, maybe i should have expected type as boolean here
+			bin_expr, side_effects := binary_op_to_binary_expression(node.condition, boolean_type, mut ctx) // boolean is int in C, maybe i should have expected type as boolean here
 			side_effects_for_node(mut loop_body, mut exit_condition_side_effects, side_effects)
 			expr = bin_expr
 		}
 		nodes.UnaryOp {
 			if node.condition.operator == '!' {
 				if node.condition.variable is nodes.BinaryOp {
-					bin_expr, side_effects := binary_op_to_binary_expression(node.condition.variable, 'boolean', mut ctx)
+					bin_expr, side_effects := binary_op_to_binary_expression(node.condition.variable, boolean_type, mut ctx)
 					side_effects_for_node(mut loop_body, mut exit_condition_side_effects, side_effects)
 					expr = bin_expr
 				} else {
-					expr = lower_rhs(node.condition, 'boolean', mut ctx)
+					expr = lower_rhs(node.condition, boolean_type, mut ctx)
 				}
 			} else {
 				assert_error('unhandled case for unary op in for stmt exit cond lowering')
@@ -744,7 +756,10 @@ fn lower_for_node(node nodes.ForNode, mut ctx Context) []oberon_nodes.OberonIRNo
 	}
 
 	mut loop_body_stmts := []oberon_nodes.OberonIRNode{}
-	loop_body_stmts << lower(node.body, mut ctx)
+	for n in node.body.statements {
+		loop_body_stmts << lower_full_node(n, mut ctx)
+	}
+
 	loop_body_stmts << lower_for_update(node.increment, mut ctx)
 
 	loop_body << main_loop_body(mut loop_body_stmts, brk_cont, mut ctx)
@@ -886,7 +901,6 @@ fn lower_switch_node(node nodes.SwitchNode, mut ctx Context) []oberon_nodes.Ober
 	} else {
 		// no cast here unless we have a type that cannot be in an oberon case stmt
 		controlling_expr = lower_rhs(node.controlling_expr, controlling_expr_type, mut ctx)
-		println('contr expr is: ${controlling_expr}')
 	}
 
 	case_stmt.controlling_expr = controlling_expr
@@ -896,11 +910,16 @@ fn lower_switch_node(node nodes.SwitchNode, mut ctx Context) []oberon_nodes.Ober
 	return lowered_nodes
 }
 
-fn lower_case_node(node nodes.CaseNode, expected_type string, mut ctx Context) oberon_nodes.CaseStmtCase {
+fn lower_case_node(node nodes.CaseNode, expected_type nodes.Type, mut ctx Context) oberon_nodes.CaseStmtCase {
+	mut case_body_stmts := []oberon_nodes.OberonIRNode{}
+	for n in node.body.statements {
+		case_body_stmts << lower_full_node(n, mut ctx)
+	}
+
 	return oberon_nodes.CaseStmtCase {
 		case: lower_rhs(node.case, expected_type, mut ctx)
 		body: oberon_nodes.CompoundStatement {
-			statements: lower(node.body, mut ctx)
+			statements: case_body_stmts
 		}
 	}
 }
@@ -913,7 +932,7 @@ fn lower_increment(node nodes.UnaryOp, mut ctx Context) oberon_nodes.FunctionCal
 	}
 
 	// i need to cast to non-floating numeric: short, int, long, short
-	expression := lower_rhs(node.variable, 'int', mut ctx)
+	expression := lower_rhs(node.variable, nodes.Type{base_name:'int'}, mut ctx)
 
 	assert expression is oberon_nodes.SimpleExpression, 'unary op expr for ++ -- is not simple'
 	simple_expression := expression as oberon_nodes.SimpleExpression
@@ -929,8 +948,8 @@ fn lower_increment(node nodes.UnaryOp, mut ctx Context) oberon_nodes.FunctionCal
 
 	call_arguments << call_param
 
-	if node.type.contains('*') {
-		const_name := node.type.trim('*').trim(' ')
+	if node.type.is_pointer() {
+		const_name := node.type.base_name
 
 		call_arguments << oberon_nodes.CallParameter {
 			argument: oberon_nodes.SimpleExpression {
@@ -959,8 +978,13 @@ fn lower_if_node(node nodes.IfNode, mut ctx Context) oberon_nodes.IfStatement {
 	}
 
 	if else_body := node.else_body {
+		mut else_body_stmts := []oberon_nodes.OberonIRNode{}
+		for n in else_body.statements {
+			else_body_stmts << lower_full_node(n, mut ctx)
+		}
+
 		cmpd_node := oberon_nodes.CompoundStatement {
-			statements: lower(else_body, mut ctx)
+			statements: else_body_stmts
 		}
 		if_stmt.else_body = cmpd_node
 	}
@@ -969,10 +993,15 @@ fn lower_if_node(node nodes.IfNode, mut ctx Context) oberon_nodes.IfStatement {
 }
 
 fn lower_if_branch(if_branch nodes.IfBranch, mut ctx Context) oberon_nodes.IfStmtBranch {
+	mut if_body_stmts := []oberon_nodes.OberonIRNode{}
+	for n in if_branch.body.statements {
+		if_body_stmts << lower_full_node(n, mut ctx)
+	}
+
 	return oberon_nodes.IfStmtBranch {
-		condition: lower_rhs(if_branch.condition, 'boolean', mut ctx) // if this is conditional, then i should put here only lhs, and the rest should come before the if stmt
+		condition: lower_rhs(if_branch.condition, boolean_type, mut ctx) // if this is conditional, then i should put here only lhs, and the rest should come before the if stmt
 		body: oberon_nodes.CompoundStatement {
-			statements: lower(if_branch.body, mut ctx)
+			statements: if_body_stmts
 		}
 	}
 }
@@ -990,7 +1019,7 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 	if ctx.current_scope == Scope.global {
 		scope = oberon_nodes.Scope.readwrite
 
-		if node.lhs.type.contains('const') {
+		if node.lhs.type.qualifiers.const {
 			scope = oberon_nodes.Scope.readonly
 		}
 	}
@@ -1005,11 +1034,13 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 		type : type
 	}
 
-	println('lowered lhs is: ${var_decl}')
-
 	lowered_nodes << var_decl
 
 	designator := to_designator(node.lhs, mut ctx)
+
+	if node.lhs.type.is_struct_pointer() {
+		lowered_nodes << heap_init(designator, 1)
+	}
 
 	if rhs := node.value {
 		assignments := lower_assign_node(designator, node.lhs.type, rhs, '=', mut ctx)
@@ -1020,8 +1051,7 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 		mut rhs := nodes.RHS{}
 		match type {
 			oberon_nodes.ArrayType {
-				index := node.lhs.type.index('[') or {panic('error')}
-				zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: node.lhs.type[..index]}))
+				zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: node.lhs.type.strip_array_layers()}))
 
 				rhs = nodes.InitArrayNode {
 					values: [zero_init]
@@ -1043,6 +1073,13 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) []oberon_nodes.OberonIRNo
 	}
 
 	return lowered_nodes
+}
+
+fn heap_init(designator oberon_nodes.Designator, size int) oberon_nodes.OberonIRNode {
+	return oberon_nodes.New {
+		designator: designator
+		size: size
+	}
 }
 
 fn lower_typedef_node(node nodes.TypedefNode) oberon_nodes.TypeDecl {
@@ -1135,38 +1172,28 @@ fn get_next_value_from_type(type oberon_nodes.Type, cur_val string /*oberon_node
 }
 
 // "[" i "]" { "[" i "]" } eg. [6][N][10]
-fn extract_indices(s string) []string {
+fn extract_indices(type nodes.Type) []string {
 	mut res := []string{}
 
-	for part in s.split('[')[1..] {
-		res << part.all_before(']')
+	for layer in type.layers {
+		if layer.layer_type is nodes.ArrayLayer {
+			if const_size := layer.layer_type.dimension {
+				res << const_size.str()
+			} else if var_size := layer.layer_type.dim {
+				res << var_size.value
+			}
+		}
 	}
 
 	return res
 }
 
-fn is_callback(type string) bool {
-	query := r'\(\*[^)]*\)\('
-	mut re := regex.regex_opt(query) or { panic(err) }
-
-	matches := re.find_all(type)
-	return matches.len > 0
-}
-
-fn to_procedure_type(type string) oberon_nodes.ProcedureType {
-	mut param_type_list := type.all_after(')').find_between('(', ')').split(',')
-
-	for mut str in param_type_list {
-		str = str.trim(' ')
-	}
-
-	if param_type_list[0] == '' {
-		param_type_list.delete(0)
-	}
+fn to_procedure_type(type nodes.Type) oberon_nodes.ProcedureType {
+	func_layer := type.layers[1].layer_type as nodes.FunctionLayer
 
 	mut params := []oberon_nodes.VariableDecl{}
 	mut name := 'var'
-	for i, param in param_type_list {
+	for i, param in func_layer.param_types {
 		params << oberon_nodes.VariableDecl {
 			identdef: oberon_nodes.IdentDef {
 				name: '${name}${i}'
@@ -1179,36 +1206,34 @@ fn to_procedure_type(type string) oberon_nodes.ProcedureType {
 		params: params
 	}
 
-	return_type := type.all_before('(').trim_right(' ')
-	if return_type.len > 0 && return_type != 'void' {
+	return_type := nodes.Type {
+		...type
+		layers: type.layers[2..]
+	}
+	if return_type.base_name != 'void' {
 		procedure_type.return_type = to_oberon_type(return_type)
 	}
 
 	return procedure_type
 }
 
-fn to_oberon_type(type string) oberon_nodes.Type {
-	if basic := mp[type] {
-		return basic
-	}
-
-	if is_callback(type) {
+fn to_oberon_type(type nodes.Type) oberon_nodes.Type {
+	if type.is_callback() {
 		return to_procedure_type(type)
 	}
 
-	if index := type.index('[') {
-		base_type := to_oberon_type(type[..index])
+	if type.is_array() {
+		stripped := type.strip_array_layers()
+		base_type := to_oberon_type(stripped)
 		return oberon_nodes.ArrayType {
-			length: extract_indices(type[index..])
+			length: extract_indices(type)
 			type: base_type
 		}
 	}
 
-	if type.contains('struct') {
-		mut temp := type[7..]
-		if type.contains('*') {
-			temp = temp[..temp.len - 2]
-		} else {
+	if type.category == nodes.Category.struct {
+		mut temp := type.base_name
+		if !type.is_pointer() {
 			temp = '${temp}Desc'
 		}
 		return oberon_nodes.Qualident {
@@ -1216,15 +1241,15 @@ fn to_oberon_type(type string) oberon_nodes.Type {
 		}
 	}
 
-	if type.contains('enum') {
+	if type.category == nodes.Category.enum {
 		return oberon_nodes.Qualident {
-			name: type.all_after('enum ')
+			name: type.base_name
 		}
 	}
 
-	if index := type.index('*') { // should I keep the pointer type ?
+	if type.is_pointer() { // should I keep the pointer type ?
 		mut name := 'ADDRESS'
-		if type[..index - 1] == 'void' {
+		if type.base_name == 'void' {
 			name = 'PTR'
 		}
 
@@ -1234,10 +1259,16 @@ fn to_oberon_type(type string) oberon_nodes.Type {
 		}
 	}
 
+	if type.category == nodes.Category.primitive { // ignoring qualifiers for now
+		if basic := mp[type.base_name] {
+			return basic
+		}
+	}
+
 	// pointer can happen here?
 	// this could be unknown case
 	return oberon_nodes.Qualident {
-		name: type
+		name: type.base_name
 	}
 }
 
@@ -1257,11 +1288,11 @@ fn lower_struct_node(node nodes.StructNode) []oberon_nodes.TypeDecl {
 	mut defs := []oberon_nodes.TypeDecl{}
 
 	// always adding this becasue strcuts are usually used with pointers
-	desc_name := "${node.name}Desc"
+	desc_name := '${node.name}Desc'
 
 	mut def := oberon_nodes.TypeDecl {
 		identdef: oberon_nodes.IdentDef {
-			name: "${node.name}"
+			name: '${node.name}'
 		}
 		type: oberon_nodes.PointerType {
 			type: oberon_nodes.Qualident {
@@ -1291,7 +1322,6 @@ fn lower_struct_node(node nodes.StructNode) []oberon_nodes.TypeDecl {
 }
 
 fn c_step_to_ob_step(node nodes.Access, mut ctx Context) oberon_nodes.MemSubsAccess {
-	// get AccessKind from here
 	mut kind := oberon_nodes.AccessKind.base
  	mut expr := oberon_nodes.AccessExpr{}
 	match node.kind {
@@ -1306,7 +1336,7 @@ fn c_step_to_ob_step(node nodes.Access, mut ctx Context) oberon_nodes.MemSubsAcc
 			rhs := node.expr as nodes.RHS
 
 			kind = oberon_nodes.AccessKind.subscript
-			expr = lower_rhs(rhs, 'int', mut ctx)
+			expr = lower_rhs(rhs, nodes.Type{base_name: 'int'}, mut ctx)
 		}
 		.base {
 			assert node.expr is nodes.RHS, 'c_step_to_ob_step: base should be RHS'
@@ -1314,7 +1344,7 @@ fn c_step_to_ob_step(node nodes.Access, mut ctx Context) oberon_nodes.MemSubsAcc
 			assert rhs is nodes.SimpleRHS, 'c_step_to_ob_step: base should be SimpleRHS'
 
 			kind = oberon_nodes.AccessKind.base
-			expr = lower_rhs(rhs, '', mut ctx)
+			expr = lower_rhs(rhs, empty_type, mut ctx)
 		}
 		.parenthesis {
 			assert node.expr is nodes.MemSubs, 'c_step_to_ob_step: parenthesis should be MemSubs'
@@ -1434,16 +1464,13 @@ fn adjust_pointer_arithmetic(binary_expression oberon_nodes.BinaryExpression, co
 	return expr
 }
 
-fn pointer_arithmetic_const(type string) oberon_nodes.ConstDecl {
-	if type.contains('*') {
-		assert_error('check type given to pointer_arithmetic_const')
-	}
-
+fn pointer_arithmetic_const(type nodes.Type) oberon_nodes.ConstDecl {
 	mut type_name := ''
-	if basic := mp[type] {
-		type_name = basic.write()
+	if type.category == nodes.Category.primitive {
+		basic_type := mp[type.base_name]
+		type_name = basic_type.write()
 	} else {
-		assert_error('pointer arithmetic on non basic type')
+		assert_error('pointer arithmetic on non primitive type not supported')
 	}
 
 	param := oberon_nodes.CallParameter {
@@ -1454,7 +1481,7 @@ fn pointer_arithmetic_const(type string) oberon_nodes.ConstDecl {
 
 	const_decl := oberon_nodes.ConstDecl {
 		identdef: oberon_nodes.IdentDef {
-			name: '${type}Size'
+			name: '${type.base_name}Size'
 		}
 		const_expr: oberon_nodes.FunctionCall {
 			name: oberon_nodes.Qualident {
@@ -1467,20 +1494,17 @@ fn pointer_arithmetic_const(type string) oberon_nodes.ConstDecl {
 	return const_decl
 }
 
-fn lower_dereference_assignment(designator oberon_nodes.Designator, expected_type string, rhs nodes.RHS, operator string, mut ctx Context) []oberon_nodes.OberonIRNode {
+fn lower_dereference_assignment(designator oberon_nodes.Designator, expected_type nodes.Type, rhs nodes.RHS, operator string, mut ctx Context) []oberon_nodes.OberonIRNode {
 	println('assignment desig=${designator} ${operator} rhs=${rhs}')
 	mut lowered_nodes := []oberon_nodes.OberonIRNode{}
 
 	mut expected_rhs_type := expected_type
 	for i in 0 .. designator.deref_level {
-		expected_rhs_type = expected_rhs_type.replace_once('*','').trim_right(' ')
+		assert (expected_rhs_type.layers.len > 0 && expected_rhs_type.layers[0].layer_type is nodes.PointerLayer)
+		expected_rhs_type = expected_rhs_type.strip_layer()
 	}
 
-	if index := expected_rhs_type.index('const') { // very ugly
-		expected_rhs_type = expected_rhs_type[..index-1]
-	}
-
-	if expected_rhs_type == 'void' || expected_rhs_type != rhs.type {
+	if expected_rhs_type.base_name == 'void' || expected_rhs_type != rhs.type {
 		assert_error('cannot assign "${rhs.type}" to "${expected_rhs_type}"')
 	}
 
@@ -1551,7 +1575,7 @@ fn lower_dereference_assignment(designator oberon_nodes.Designator, expected_typ
 	return lowered_nodes
 }
 
-fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, rhs nodes.RHS, operator string, mut ctx Context) []oberon_nodes.OberonIRNode {
+fn lower_assign_node(designator oberon_nodes.Designator, expected_type nodes.Type, rhs nodes.RHS, operator string, mut ctx Context) []oberon_nodes.OberonIRNode {
 	mut assignments := []oberon_nodes.OberonIRNode{}
 
 	is_compound := compound_assignment_operators[operator] == 1
@@ -1583,7 +1607,7 @@ fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, r
 			operator: operator[..operator.len-1]
 			left: &left
 			right: &right
-			type: 'not sure'
+			type: rhs.type
 		}
 	}
 	// if we have += or -= we can do INC, DEC. Do this later
@@ -1605,23 +1629,24 @@ fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, r
 			// type: expected_type
 		}
 
-		index := expected_type.index('[') or {panic('error')}
+		assert expected_type.is_array()
 		mut dims := []int{}
-		for idx in extract_indices(expected_type[index..]) {
+		for idx in extract_indices(expected_type) {
 			dims << idx.int()
 		}
+		array_base_type := expected_type.strip_array_layers()
 
 		if updated_rhs.values.len == 1 {
 			type := to_oberon_type(expected_type)
 			default_value := get_next_value_from_type(type, '')
-			zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: expected_type[..index]}))
+			zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: array_base_type}))
 
 			if updated_rhs.values[0] == zero_init {
 				missing_bases := collect_missing_bases(dims, 0, array_base, 0)
-       			assignments << default_assignments_from_given_memsubs(missing_bases, expected_type[..index])
+       			assignments << default_assignments_from_given_memsubs(missing_bases, array_base_type)
 			}
 		} else {
-			assignments << lower_init_array_node(dims, 0, array_base, updated_rhs, expected_type[..index], mut ctx)
+			assignments << lower_init_array_node(dims, 0, array_base, updated_rhs, array_base_type, mut ctx)
 		}
 
 	} else if updated_rhs is nodes.BinaryOp {
@@ -1669,8 +1694,20 @@ fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, r
 			assignments << asssignment
 			assignments << inc
 		}
-	} else if updated_rhs is nodes.SimpleRHS && updated_rhs.value[0] == u8(`"`) && updated_rhs.value[updated_rhs.value.len-1] == u8(`"`) && expected_type == 'char *' {
-		value := '${updated_rhs.value[1 .. updated_rhs.value.len - 1]}Literal' // fragile
+	} else if updated_rhs is nodes.UnaryOp && updated_rhs.operator == '&' && updated_rhs.type.category == nodes.Category.struct && expected_type.is_struct_pointer() {
+		assert designator.deref_level == 0
+		desig := oberon_nodes.Designator {
+			...designator
+			deref_level: 1
+		}
+
+		assignments << oberon_nodes.Assignment {
+			designator: desig
+			expression: lower_rhs(updated_rhs.variable, expected_type.strip_layer(), mut ctx)
+		}
+	} else if expected_type.is_char_pointer() && updated_rhs.is_string() { // this is for assigning a string to an already defined to char *
+		string_rhs := updated_rhs as nodes.SimpleRHS
+		value := '${string_rhs.value[1 .. string_rhs.value.len - 1]}Literal' // fragile
 		symb := ctx.find_symbol(value) or {
 			sym := ctx.add_symbol(value)
 
@@ -1679,7 +1716,7 @@ fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, r
 					name: sym.get_name()
 					scope: oberon_nodes.Scope.private
 				}
-				const_expr: lower_rhs(updated_rhs, '', mut ctx)
+				const_expr: lower_rhs(updated_rhs, empty_type, mut ctx)
 			}
 
 			assignments << const_decl
@@ -1707,7 +1744,7 @@ fn lower_assign_node(designator oberon_nodes.Designator, expected_type string, r
 	return assignments
 }
 
-fn default_assignments_from_given_memsubs(memsubs []oberon_nodes.MemberSubscript, expected_type string) []oberon_nodes.Assignment{
+fn default_assignments_from_given_memsubs(memsubs []oberon_nodes.MemberSubscript, expected_type nodes.Type) []oberon_nodes.Assignment{
 	mut assignments := []oberon_nodes.Assignment{}
 
 	type := to_oberon_type(expected_type)
@@ -1729,7 +1766,7 @@ fn default_assignments_from_given_memsubs(memsubs []oberon_nodes.MemberSubscript
     return assignments
 }
 
-fn lower_init_array_node(dimensions []int, depth int, base oberon_nodes.MemberSubscript, node nodes.InitArrayNode, expected_type string, mut ctx Context) []oberon_nodes.Assignment {
+fn lower_init_array_node(dimensions []int, depth int, base oberon_nodes.MemberSubscript, node nodes.InitArrayNode, expected_type nodes.Type, mut ctx Context) []oberon_nodes.Assignment {
 	mut assignments := []oberon_nodes.Assignment{}
 
 	for i, value in node.values {
@@ -1792,23 +1829,22 @@ fn collect_missing_bases(dimensions []int, depth int, base oberon_nodes.MemberSu
 }
 
 // give warning if not good cast
-fn get_cast_type(type string, expected_type string) oberon_nodes.CastType {
-	if type == expected_type || expected_type == '' {
+fn get_cast_type(type nodes.Type, expected_type nodes.Type) oberon_nodes.CastType {
+	if type == expected_type || expected_type == empty_type {
 		return oberon_nodes.CastType.none
 	}
-
-	if type == 'int' {
-		if expected_type == 'char' {
+	if type.is_int() {
+		if expected_type.is_char() {
 			return oberon_nodes.CastType.int_to_char // char -> shortint; int -> longint
-		} else if expected_type == 'int *' {
+		} else if expected_type.is_int_pointer() {
 			// assert_error('cast from int to int* is not supported')
 		}
-	} else if type == 'char' {
-		if expected_type == 'int' {
+	} else if type.is_char() {
+		if expected_type.is_int() {
 			return oberon_nodes.CastType.none // char -> shortint, no cast from shortint to longint
 		}
-	} else if type == 'double' {
-		if expected_type == 'int' {
+	} else if type.is_double() {
+		if expected_type.is_int() {
 			return oberon_nodes.CastType.double_to_int
 		}
 	}
@@ -1825,9 +1861,8 @@ fn is_char_literal(value string) bool {
 	return false
 }
 
-fn lower_rhs(var_decl_rhs nodes.RHS, expected_type string, mut ctx Context) oberon_nodes.Expression {
+fn lower_rhs(var_decl_rhs nodes.RHS, expected_type nodes.Type, mut ctx Context) oberon_nodes.Expression {
 	mut ans := oberon_nodes.Expression{}
-	println('lowering rhs: ${var_decl_rhs}')
 	match var_decl_rhs {
 		nodes.SimpleRHS {
 			mut name := var_decl_rhs.value
@@ -1835,10 +1870,10 @@ fn lower_rhs(var_decl_rhs nodes.RHS, expected_type string, mut ctx Context) ober
 				name = symb.get_name()
 			}
 
-			if expected_type.contains('*') && var_decl_rhs.type.contains('[') { // ugly
+			if expected_type.is_pointer() && var_decl_rhs.type.is_array() {
 				ans = lower_address_of(var_decl_rhs, expected_type, mut ctx)
 				return ans
-			} else if var_decl_rhs.type == 'void *' {
+			} else if var_decl_rhs.type.is_void_pointer() {
 				ans = lower_address_of(var_decl_rhs, expected_type, mut ctx)
 				return ans
 			}
@@ -1871,7 +1906,6 @@ fn lower_rhs(var_decl_rhs nodes.RHS, expected_type string, mut ctx Context) ober
 			ans = memsubs
 		}
 		nodes.UnaryOp {
-			println('lowering unary op')
 			if var_decl_rhs.operator.len == 2 {
 				ans = lower_increment(var_decl_rhs, mut ctx)
 			} else if var_decl_rhs.operator == '-' {
@@ -1898,19 +1932,20 @@ fn lower_rhs(var_decl_rhs nodes.RHS, expected_type string, mut ctx Context) ober
 	return ans
 }
 
-fn lower_address_of(node nodes.RHS, expected_type string, mut ctx Context) oberon_nodes.FunctionCall {
+fn lower_address_of(node nodes.RHS, expected_type nodes.Type, mut ctx Context) oberon_nodes.FunctionCall {
 	// i need to cast to non-floating numeric: short, int, long, short
 	mut expression := oberon_nodes.Expression{}
+	stripped_type := expected_type.strip_layer()
 	match node {
 		nodes.UnaryOp {
 			assert node.operator == '&', 'unary op should be address of'
-			expression = lower_rhs(node.variable, expected_type[..expected_type.len - 1].trim(' '), mut ctx)
+			expression = lower_rhs(node.variable, stripped_type, mut ctx)
 		}
 		nodes.SimpleRHS {
-			if node.type == 'void *' && expected_type.contains('*') {
+			if node.type.is_void_pointer() && expected_type.is_pointer() {
 				assert_error('cast from void * not supported yet')
 			}
-			expression = lower_rhs(node, expected_type[..expected_type.len - 1].trim(' '), mut ctx)
+			expression = lower_rhs(node, stripped_type, mut ctx)
 		} else {
 			assert_error('not supported lower_address_of for ${node}')
 		}
@@ -1928,14 +1963,14 @@ fn lower_address_of(node nodes.RHS, expected_type string, mut ctx Context) obero
 		params: [call_param]
 	}
 
-	if expected_type == 'void *' && node.type.contains('*') { // ugly
+	if expected_type.is_void_pointer() && node.type.is_pointer() {
 		assert_error('cast to void * not supported yet')
 	}
 
 	return func
 }
 
-fn lower_conditional(designator oberon_nodes.Designator, conditional nodes.Conditional, expected_type string, mut ctx Context) []oberon_nodes.OberonIRNode {
+fn lower_conditional(designator oberon_nodes.Designator, conditional nodes.Conditional, expected_type nodes.Type, mut ctx Context) []oberon_nodes.OberonIRNode {
 	mut lowered_nodes := []oberon_nodes.OberonIRNode{}
 
 	assert (conditional.condition is nodes.BinaryOp || conditional.condition is nodes.SimpleRHS), 'condition in conditional stmt is not supproted'
@@ -1962,7 +1997,7 @@ fn lower_conditional(designator oberon_nodes.Designator, conditional nodes.Condi
 	return lowered_nodes
 }
 
-fn func_call_to_function_call(node nodes.FuncCall, expected_type string, mut ctx Context) oberon_nodes.FunctionCall {
+fn func_call_to_function_call(node nodes.FuncCall, expected_type nodes.Type, mut ctx Context) oberon_nodes.FunctionCall {
 	mut function_call := oberon_nodes.FunctionCall {
 		name: oberon_nodes.Qualident {
 			name: node.name
@@ -1989,7 +2024,7 @@ struct SideEffect {
 }
 
 // total = total * j++
-fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type string, mut ctx Context) (oberon_nodes.BinaryExpression, []SideEffect) {
+fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type nodes.Type, mut ctx Context) (oberon_nodes.BinaryExpression, []SideEffect) {
 	mut bin_expr := oberon_nodes.BinaryExpression{}
 	mut side_effects := []SideEffect{}
 	if op := node.operator {
@@ -2043,7 +2078,7 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) oberon_nodes.Proce
 
 	mut formal_params := []oberon_nodes.FormalParameter{}
 	for param in func_node.params {
-		param_name := param.name.snake_to_camel()
+		param_name := param.name.snake_to_camel().uncapitalize()
 		ctx.add_symbol(param_name)
 		formal_param := oberon_nodes.FormalParameter {
 			name: param_name
@@ -2052,13 +2087,18 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) oberon_nodes.Proce
 		formal_params << formal_param
 	}
 
+	mut proc_body_statements := []oberon_nodes.OberonIRNode{}
+	for n in func_node.body.statements {
+		proc_body_statements << lower_full_node(n, mut ctx)
+	}
+
 	mut procedure := oberon_nodes.ProcedureDeclaration {
 		name: oberon_nodes.IdentDef {
 			name: name
 		}
 		formal_params: formal_params
 		body: oberon_nodes.CompoundStatement {
-			statements: lower(func_node.body, mut ctx)
+			statements: proc_body_statements
 		}
 	}
 
@@ -2075,7 +2115,7 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) oberon_nodes.Proce
 		}
 		procedure.return = type_qual
 	} else {
-		assert_error('probably need to define type "${return_type}" in TYPE section')
+		println('probably need to define type "${return_type}" in TYPE section')
 	}
 
 	return procedure
