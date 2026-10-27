@@ -3,8 +3,9 @@ module generator
 import nodes
 import oberon_nodes
 
-pub fn generate(node oberon_nodes.OberonIRNode) string {
+pub fn generate(full_node oberon_nodes.FullOberonNode) string {
 	mut line := ''
+	node := full_node.oberon_node
 	match node {
 		oberon_nodes.Assignment {
 			line = generate_assignment(node)
@@ -52,7 +53,9 @@ pub fn generate(node oberon_nodes.OberonIRNode) string {
 			println('generator: unknown type ${node}')
 		}
 	}
-
+	if comment := full_node.comment {
+		line = '(* ${comment} *)\n${line}'
+	}
 	return line
 }
 
@@ -110,15 +113,15 @@ fn generate_procedure(node oberon_nodes.ProcedureDeclaration) string {
 	mut body := ''
 
 	for stmt in node.body.statements {
-		match stmt {
+		match stmt.oberon_node {
 			oberon_nodes.TypeDecl {
-				type_section = '${type_section}${generate_type_section(stmt)}'
+				type_section = '${type_section}${generate(stmt)}'
 			}
 			oberon_nodes.VariableDecl {
-				var_section = '${var_section}${generate_var_section(stmt)}'
+				var_section = '${var_section}${generate(stmt)}'
 			}
 			oberon_nodes.ConstDecl {
-				const_section = '${const_section}${generate_const_section(stmt)}'
+				const_section = '${const_section}${generate(stmt)}'
 			}
 			else {
 				body = '${body}\t${generate(stmt)}'

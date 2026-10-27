@@ -4,6 +4,7 @@ import parser
 import scanner
 import lowerer
 import nodes
+import oberon_nodes
 import os
 import io
 import generator
@@ -61,10 +62,29 @@ fn begin(mut reader io.BufferedReader) ! {
 		// println('full C node is: ${full_c_node}')
 		// c_nodes << c_node
 
-		oberon_nodes := lowerer.lower_full_node(full_c_node, mut ctx)
-		println('Oberon nodes are: ${oberon_nodes}')
+		oberon_ir_nodes := lowerer.lower_full_node(full_c_node, mut ctx) or {
+			mut message := ''
+			match err {
+        		NotImplementedError {
+          			message = err.declaration
+            		eprintln('NotImplementedError: ${message}')
+          		}
+            	RefactorError {
+          			message = err.declaration
+           			eprintln('RefactorError: ${message}')
+            	}
+            	else {
+             		message = err.msg()
+             		eprintln('Unexpected error: ${message}')
+             	}
+    		}
+      		[oberon_nodes.FullOberonNode {
+        		comment: message
+        	}]
+		}
+		println('Oberon nodes are: ${oberon_ir_nodes}')
 
-		for node in oberon_nodes {
+		for node in oberon_ir_nodes {
 			line := generator.generate(node)
 			file.write_string(line) or {
 				println('failed to write to file')
