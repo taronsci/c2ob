@@ -158,7 +158,7 @@ fn handle_call_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.FuncCa
 		if param_type_list.len > i {
 			call_param.expected_type = param_type_list[i]
 		} else {
-			call_param.expected_type = empty_type
+			call_param.expected_type = nodes.Type{}
 		}
 		params << call_param
 	}
@@ -816,7 +816,9 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 
 			if type.is_array() {
 				mut dimension := 0
-				if dim := type.layers[0].layer_type.dimension {
+
+				array_layer := type.layers[0].layer_type as nodes.ArrayLayer
+				if dim := array_layer.dimension {
 					dimension = dim
 				}
 
