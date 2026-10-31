@@ -54,6 +54,7 @@ const mp = {
 	'MemberRefExpr' : nodes.NodeName.member_ref_expr
 
 	'ContinueStmt' : nodes.NodeName.continue_stmt
+	'UnaryExpr' : nodes.NodeName.unary_expr
 }
 
 pub fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !bool {
@@ -128,10 +129,6 @@ fn get_attr(mut node nodes.Node, txt string) {
 pub fn read_from_file(node nodes.Node, file_name string, mut reader io.BufferedReader) !nodes.Expr {
 	txt := node.attributes['offsets']
 	println('reading from file: ${txt}')
-
-	skip_node(node, mut reader)!
-
-	println('expression end reached')
 
 	query := r'^(\d+)-(\d+)$'
 	mut re := regex.regex_opt(query) or { panic(err) }

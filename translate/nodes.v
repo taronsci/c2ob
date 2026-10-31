@@ -59,6 +59,7 @@ pub enum NodeName {
 	member_ref_expr
 
 	continue_stmt
+	unary_expr
 }
 
 pub struct VarDecl {

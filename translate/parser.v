@@ -84,8 +84,9 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 			ans = handle_return_stmt(mut reader)!
 		}
 		.c_style_cast_expr { // this should become a comment. Maybe i could have a separate comment node
-			file_name := '../examples/c_input/decl.c' // const is global for all modules
+			file_name := '../examples/c_input/malloc.c' // const is global for all modules
 			ans = scanner.read_from_file(node, file_name, mut reader)!
+			scanner.skip_node(node, mut reader)!
 		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
@@ -849,8 +850,14 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 			rhs = handle_call_expr(node, mut reader)!
 		}
 		.unexposed_expr {
-			next_node := scanner.get_next(mut reader)!
-			rhs = handle_expr_rhs(next_node, mut reader)!
+			if node.get_child_count() == 0 {
+				file_name := '../examples/c_input/malloc.c'
+				expr := scanner.read_from_file(node, file_name, mut reader)!
+				return error('Unexposed expression, cannot proceed: ${expr}')
+			} else {
+				next_node := scanner.get_next(mut reader)!
+				rhs = handle_expr_rhs(next_node, mut reader)!
+			}
 		}
 		.unary_operator {
 			rhs = handle_unary_operator(node, mut reader)!
@@ -868,12 +875,60 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		.member_ref_expr, .array_subscript_expr {
 			rhs = member_subscript_expr(node, mut reader)!
 		}
+		.unary_expr {
+			rhs = handle_unary_expr(node, mut reader)!
+		}
+		.c_style_cast_expr {
+			next_node := scanner.get_next(mut reader)! // ignoring cast here :)
+			rhs = handle_expr_rhs(next_node, mut reader)!
+		}
+		.parm_decl {
+			// add. callback function?
+		}
 		else {
 			rhs = handle_expr_rhs_simple(node, mut reader)!
 		}
 
 	}
 	return rhs
+}
+
+fn handle_unary_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
+	expr := scanner.read_from_file(node, '../examples/c_input/malloc.c', mut reader)!
+
+	code := expr.expr
+	if !code.starts_with('sizeof') {
+		return error('unary expression "${code}" not supported')
+	}
+
+	count := node.get_child_count()
+	mut var := nodes.RHS{}
+	if count == 0 {
+		type := code.find_between('(', ')')
+
+		mp := ['char', 'short', 'int', 'long', 'float', 'double']
+		if type !in mp {return error('sizeof with type "${type}" not supported')}
+
+		var = nodes.SimpleRHS {
+			type: nodes.Type {
+				base_name: type
+			}
+		}
+	} else if count == 1 {
+		next_node := scanner.get_next(mut reader)!
+		inner_expr := handle_expr_rhs(next_node, mut reader)!
+
+		var = inner_expr
+	} else {
+		panic('unknown expression "${expr}" not supported')
+	}
+
+	ans := nodes.UnaryOp {
+		operator: 'sizeof'
+		variable: var
+	}
+
+	return ans
 }
 
 fn binary_operator_assign(node nodes.Node, mut reader io.BufferedReader) !nodes.AssignNode {
@@ -1156,13 +1211,6 @@ fn handle_expr_rhs_simple(node nodes.Node, mut reader io.BufferedReader) !nodes.
 			next_node := scanner.get_next(mut reader)!
 			rhs = handle_expr_rhs_simple(next_node, mut reader)!
 			rhs.value = '(${rhs.value})'
-		}
-		.c_style_cast_expr {
-			next_node := scanner.get_next(mut reader)!
-			rhs = handle_expr_rhs_simple(next_node, mut reader)!
-		}
-		.parm_decl {
-			// add
 		}
 		else {
 			println('unknown rhs node: ${node}')
