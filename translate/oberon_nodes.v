@@ -284,5 +284,5 @@ pub:
 pub struct New {
 pub:
 	designator Designator
-	size int
+	size Expression
 }

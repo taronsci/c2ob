@@ -60,7 +60,7 @@ pub fn generate(full_node oberon_nodes.FullOberonNode) string {
 }
 
 fn generate_new(node oberon_nodes.New) string {
-	return 'NEW(${generate_designator(node.designator)}, ${node.size});\n'
+	return 'NEW(${generate_designator(node.designator)}, ${generate_expression(node.size)});\n'
 }
 
 fn generate_while_repeat_statement(node oberon_nodes.WhileRepeatStatement) string {
