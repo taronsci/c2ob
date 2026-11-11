@@ -8,21 +8,22 @@ int global = 10;
 void basic_pointers() {
     int x = 42;
     int *p = &x;
-    int *c = x+1;
-    int *m = -x;
+    // int *c = x+1;
+    // int *m = -x;
 
-    int *g;
-    printf("%p\n", g);
-    *g = x;
-    printf("%d\n", *g);
+    // int *g;
+    // printf("%p\n", g);
+    // *g = x;
+    // printf("%d\n", *g);
 
     // printf("%d\n", *p); // gives value at p: 42
     // printf("%p\n", p); // gives address of p: 0x7ff7b1e8276c
     // printf("%d\n", p); // undefined: -1329387668
-    printf("Printing c");
-    printf("%p\n", c); // gives 0x2b <=> 43 : print address
-    printf("Printin C*");
-    printf("%d\n", *c); // gives seg fsault: go to address 42 and read sth
+
+    // printf("Printing c");
+    // printf("%p\n", c); // gives 0x2b <=> 43 : print address
+    // printf("Printin C*");
+    // printf("%d\n", *c); // gives seg fsault: go to address 42 and read sth
 
     *p = 100;
 }
@@ -35,6 +36,8 @@ void pointer_arithmetic() {
     *(p + 2) = 99; // type is int*
     *(p) = 98;
 
+    int g = *(p + 4);
+
     // printf("%d\n", *(p + 2));
     // printf("%d\n", *p);
 }
@@ -45,11 +48,12 @@ void pointer_to_pointer() {
     int **pp = &p;
 
     **pp = 20;
-    *pp = 10;
+    // *pp = 10;
 
     // printf("%d\n", **pp); // this will segfault if the above line runs
 }
 
+/*
 void void_pointer() {
     int x = 123;
     void *p = &x;
@@ -59,6 +63,7 @@ void void_pointer() {
 
     // printf("%d\n", x);
 }
+*/
 
 void const_pointers() {
     int x = 1;
@@ -76,7 +81,7 @@ void const_pointers() {
 }
 
 int abs(int num) {
-    return num < 0 ? -num : num;
+    return num < 0 ? -num : num; // unknown rhs lowering type RHS(nodes.Conditional{
 }
 
 void function_pointer() {
@@ -98,11 +103,20 @@ void pointer_comparison() {
 }
 
 void pointer_aliasing(int *a, int *b) {
+    *a = *b;
+    *a = *(b + 5);
+
     *a = 10;
     *b = 20;
 }
 
 int main(void) {
     basic_pointers();
+    // int g = 10;
+//
+    // int *p;
+    // *p = 10;
+    // pointer_aliasing(&g, p);
+
     return 0;
 }

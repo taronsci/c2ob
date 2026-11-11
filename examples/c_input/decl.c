@@ -1,3 +1,12 @@
+#include <stdio.h>
+
+extern int hello;
+static void doSth(){}
+static void doStElse(int a, ...){}
+static void doSthElse();
+typedef int (*variadic_fn)(const char *format, ...);
+typedef int (*callback)(double);
+
 struct P {
     int c;
     int b[3];
@@ -18,11 +27,33 @@ int foo1(struct Container1 *container, int index) {
     return container->items[index].c;
 }
 
+int foo2(int index, struct Container1 *container) {
+    return container->items[index].c;
+}
+
+// union A {
+    // int a;
+    // float b;
+// };
+
 enum Color {
-    GREEN
+    GREEN = 'a',
+    BLUE = 0X01,
+    YELLOW,
+    BLACK = 5
 };
 
 int main(void) {
+    // printf("hello %d", 4);
+    const int *ptr;
+    int *const d;
+    int *(*complex_func(int(*param)(void)))[5]; // not handled
+    int (*cb)(double);
+
+    // union A hii = {
+        // .b = 0.5
+    // };
+
     static int i;
     int j;
 
@@ -34,11 +65,13 @@ int main(void) {
     int g[c];
 
     struct N n;
-    //     = {
-    //     .b = 5,
-    //     .c = {
-    //         [2] = 'c'
-    //     }
+    struct N *str = &n; // NEW(str, 1); str^ = n;
+
+    // = {
+        // .b = 5,
+        // .c = {
+            // [2] = 'c'
+        // }
     // };
     n.b = c;
     n.a = 5.5;
@@ -64,7 +97,7 @@ int main(void) {
     double db = 5.4;
 
     char s1[] = "hello";
-    char *s2 = "world"; //rodata
+    char *s2 = "world"; // CONST s2 = "world";
 
     double no_cast = a;
     double cast = (double) a;
@@ -77,9 +110,9 @@ int main(void) {
     long long ll = 5ll;
     long double ld = 10.5l; // integer_literal when 10, float_literal when 10.5
 
-    int e = (i = 6);
-    int o = i = 5;
-    c = i = (5 + 6);
+    int e = (i = 6); // separate
+    int o = i = 5; // separate
+    c = i = (5 + 6); // separate
 
     int cube[3][2][1] = {};
     cube[0][0][0] = 1;
@@ -88,6 +121,9 @@ int main(void) {
     int fe = -(3 - 8) * 7;
 
     (c) = 5;
+
+    s += 6;
+    (void) s2;
 
     return 0;
 }

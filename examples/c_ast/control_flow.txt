@@ -1,217 +1,68 @@
-EnumDecl name=`Color` type=`enum Color` children=`3`
-  EnumConstantDecl name=`RED` type=`int` children=`0`
-  EnumConstantDecl name=`GREEN` type=`int` children=`0`
-  EnumConstantDecl name=`BLUE` type=`int` children=`0`
-FunctionDecl name=`main` return=`int` args=`[]` children=`1`
-  CompoundStmt children=`15`
-    DeclStmt children=`2`
-      VarDecl name=`total` type=`int` children=`0`
-      VarDecl name=`j` type=`int` children=`1`
-        IntegerLiteral type=`int` value=`0` children=`0`
-    ForStmt children=`4`
-      DeclStmt children=`1`
-        VarDecl name=`i` type=`int` children=`1`
-          IntegerLiteral type=`int` value=`0` children=`0`
-      BinaryOperator name=`<` offsets=`106-111` children=`2`
-        UnexposedExpr name=`i` type=`int` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`5` children=`0`
-      UnaryOperator op=`++` pos=`post` children=`1`
-        DeclRefExpr name=`i` type=`int` children=`0`
-      CompoundStmt children=`1`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`total` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`i` type=`int` children=`0`
-    ForStmt children=`4`
-      BinaryOperator name=`,` offsets=`164-187` children=`2`
-        BinaryOperator name=`,` offsets=`164-176` children=`2`
-          BinaryOperator name=`=` offsets=`164-169` children=`2`
-            DeclRefExpr name=`i` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`0` children=`0`
-          BinaryOperator name=`=` offsets=`171-176` children=`2`
-            DeclRefExpr name=`j` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`5` children=`0`
-        BinaryOperator name=`=` offsets=`178-187` children=`2`
-          DeclRefExpr name=`total` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`9` children=`0`
-      BinaryOperator name=`<` offsets=`189-194` children=`2`
-        UnexposedExpr name=`i` type=`int` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`5` children=`0`
-      UnaryOperator op=`++` pos=`pre` children=`1`
-        DeclRefExpr name=`i` type=`int` children=`0`
-      CompoundAssignOperator name=`+=` type=`int` children=`2`
-        DeclRefExpr name=`total` type=`int` children=`0`
-        UnexposedExpr name=`i` type=`int` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-    IfStmt children=`2`
-      BinaryOperator name=`>` offsets=`231-240` children=`2`
-        UnexposedExpr name=`total` type=`int` children=`1`
-          DeclRefExpr name=`total` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`3` children=`0`
-      UnaryOperator op=`++` pos=`post` children=`1`
-        DeclRefExpr name=`total` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`color` type=`enum Color` children=`2`
-        TypeRef name=`enum Color` type=`enum Color` children=`0`
-        UnexposedExpr name=`GREEN` type=`enum Color` children=`1`
-          DeclRefExpr name=`GREEN` type=`int` children=`0`
-    SwitchStmt children=`2`
-      UnexposedExpr name=`color` type=`unsigned int` children=`1`
-        UnexposedExpr name=`color` type=`enum Color` children=`1`
-          DeclRefExpr name=`color` type=`enum Color` children=`0`
-      CompoundStmt children=`8`
-        CaseStmt children=`2`
-          UnexposedExpr type=`unsigned int` children=`1`
-            DeclRefExpr name=`RED` type=`int` children=`0`
-          CompoundAssignOperator name=`+=` type=`int` children=`2`
-            DeclRefExpr name=`total` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`1` children=`0`
-        UnaryOperator op=`--` pos=`post` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        BreakStmt children=`0`
-        DefaultStmt children=`1`
-          UnaryOperator op=`--` pos=`post` children=`1`
-            DeclRefExpr name=`total` type=`int` children=`0`
-        CaseStmt children=`2`
-          UnexposedExpr type=`unsigned int` children=`1`
-            BinaryOperator name=`+` offsets=`441-445` children=`2`
-              UnaryOperator children=`1`
-                IntegerLiteral type=`int` value=`1` children=`0`
-              IntegerLiteral type=`int` value=`2` children=`0`
-          CompoundAssignOperator name=`+=` type=`int` children=`2`
-            DeclRefExpr name=`total` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`2` children=`0`
-        BreakStmt children=`0`
-        CaseStmt children=`2`
-          UnexposedExpr type=`unsigned int` children=`1`
-            DeclRefExpr name=`BLUE` type=`int` children=`0`
-          CompoundAssignOperator name=`+=` type=`int` children=`2`
-            DeclRefExpr name=`total` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`3` children=`0`
-        BreakStmt children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`f` type=`char` children=`1`
-        UnexposedExpr type=`char` children=`1`
-          CharacterLiteral type=`int` value=`'f'` children=`0`
-    SwitchStmt children=`2`
-      UnexposedExpr name=`f` type=`int` children=`1`
-        UnexposedExpr name=`f` type=`char` children=`1`
-          DeclRefExpr name=`f` type=`char` children=`0`
-      CompoundStmt children=`6`
-        CaseStmt children=`2`
-          IntegerLiteral type=`int` value=`0` children=`0`
-          CompoundAssignOperator name=`+=` type=`int` children=`2`
-            DeclRefExpr name=`i` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`2` children=`0`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`j` type=`int` children=`0`
-        CaseStmt children=`2`
-          CharacterLiteral type=`int` value=`'f'` children=`0`
-          CompoundStmt children=`3`
-            DeclStmt children=`1`
-              VarDecl name=`h` type=`int` children=`1`
-                IntegerLiteral type=`int` value=`8` children=`0`
-            CompoundAssignOperator name=`+=` type=`int` children=`2`
-              DeclRefExpr name=`i` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`1` children=`0`
-            CompoundAssignOperator name=`*=` type=`int` children=`2`
-              DeclRefExpr name=`j` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`2` children=`0`
-        BreakStmt children=`0`
-        CaseStmt children=`2`
-          UnaryOperator children=`1`
-            IntegerLiteral type=`int` value=`2` children=`0`
-          CompoundStmt children=`3`
-            BinaryOperator name=`=` offsets=`784-795` children=`2`
-              DeclRefExpr name=`total` type=`int` children=`0`
-              UnaryOperator op=`++` pos=`post` children=`1`
-                DeclRefExpr name=`j` type=`int` children=`0`
-            CompoundAssignOperator name=`+=` type=`int` children=`2`
-              DeclRefExpr name=`i` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`3` children=`0`
-            BreakStmt children=`0`
-        DefaultStmt children=`1`
-          UnaryOperator op=`--` pos=`post` children=`1`
-            DeclRefExpr name=`i` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`b` type=`int` children=`1`
-        IntegerLiteral type=`int` value=`0` children=`0`
-    WhileStmt children=`2`
-      BinaryOperator name=`<` offsets=`912-917` children=`2`
-        UnexposedExpr name=`b` type=`int` children=`1`
-          DeclRefExpr name=`b` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`5` children=`0`
-      CompoundStmt children=`2`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        CompoundAssignOperator name=`+=` type=`int` children=`2`
-          DeclRefExpr name=`b` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`1` children=`0`
-    DoStmt children=`2`
-      UnaryOperator op=`++` pos=`post` children=`1`
-        DeclRefExpr name=`i` type=`int` children=`0`
-      BinaryOperator name=`<` offsets=`987-993` children=`2`
-        UnexposedExpr name=`i` type=`int` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`10` children=`0`
-    DoStmt children=`2`
-      CompoundStmt children=`2`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        CompoundAssignOperator name=`+=` type=`int` children=`2`
-          DeclRefExpr name=`b` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`1` children=`0`
-      BinaryOperator name=`<` offsets=`1047-1053` children=`2`
-        UnexposedExpr name=`b` type=`int` children=`1`
-          DeclRefExpr name=`b` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`10` children=`0`
-    ForStmt children=`4`
-      DeclStmt children=`2`
-        VarDecl name=`y` type=`int` children=`1`
-          IntegerLiteral type=`int` value=`5` children=`0`
-        VarDecl name=`b` type=`int` children=`1`
-          IntegerLiteral type=`int` value=`0` children=`0`
-      BinaryOperator name=`<` offsets=`1084-1090` children=`2`
-        UnexposedExpr name=`i` type=`int` children=`1`
-          DeclRefExpr name=`i` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`10` children=`0`
-      BinaryOperator name=`,` offsets=`1092-1101` children=`2`
-        CompoundAssignOperator name=`+=` type=`int` children=`2`
-          DeclRefExpr name=`i` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`2` children=`0`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`j` type=`int` children=`0`
-      CompoundStmt children=`2`
-        IfStmt children=`3`
-          BinaryOperator name=`==` offsets=`1184-1194` children=`2`
-            BinaryOperator name=`%` offsets=`1184-1189` children=`2`
-              UnexposedExpr name=`i` type=`int` children=`1`
-                DeclRefExpr name=`i` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`5` children=`0`
-            IntegerLiteral type=`int` value=`0` children=`0`
-          CompoundStmt children=`1`
-            ContinueStmt children=`0`
-          IfStmt children=`3`
-            BinaryOperator name=`||` offsets=`1239-1259` children=`2`
-              BinaryOperator name=`==` offsets=`1239-1245` children=`2`
-                UnexposedExpr name=`i` type=`int` children=`1`
-                  DeclRefExpr name=`i` type=`int` children=`0`
-                IntegerLiteral type=`int` value=`9` children=`0`
-              BinaryOperator name=`==` offsets=`1249-1259` children=`2`
-                BinaryOperator name=`%` offsets=`1249-1254` children=`2`
-                  UnexposedExpr name=`i` type=`int` children=`1`
-                    DeclRefExpr name=`i` type=`int` children=`0`
-                  IntegerLiteral type=`int` value=`2` children=`0`
-                IntegerLiteral type=`int` value=`0` children=`0`
-            CompoundStmt children=`1`
-              BreakStmt children=`0`
-            CompoundAssignOperator name=`+=` type=`int` children=`2`
-              DeclRefExpr name=`b` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`2` children=`0`
-        UnaryOperator op=`++` pos=`post` children=`1`
-          DeclRefExpr name=`b` type=`int` children=`0`
-    ReturnStmt children=`1`
-      UnexposedExpr name=`total` type=`int` children=`1`
-        DeclRefExpr name=`total` type=`int` children=`0`
+FunctionDecl name=`main` variadic=`false` return=`p:int|` args_count=`0` type=`p:int|F0` line=`3` column=`1` offsets=`20-405` children=`1`
+  CompoundStmt line=`3` column=`16` offsets=`35-405` children=`7`
+    DeclStmt line=`5` column=`5` offsets=`42-59` children=`2`
+      VarDecl name=`total` type=`p:int|` line=`5` column=`5` offsets=`42-51` children=`0`
+      VarDecl name=`j` type=`p:int|` line=`5` column=`16` offsets=`53-58` children=`1`
+        IntegerLiteral type=`p:int|` line=`5` column=`20` offsets=`57-58` value=`0` children=`0`
+    DeclStmt line=`6` column=`5` offsets=`64-70` children=`1`
+      VarDecl name=`i` type=`p:int|` line=`6` column=`5` offsets=`64-69` children=`0`
+    IfStmt line=`8` column=`5` offsets=`76-106` children=`2`
+      BinaryOperator name=`>` type=`p:int|` line=`8` column=`9` offsets=`80-89` children=`2`
+        UnexposedExpr name=`total` type=`p:int|` line=`8` column=`9` offsets=`80-85` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`8` column=`9` offsets=`80-85` children=`0`
+        IntegerLiteral type=`p:int|` line=`8` column=`17` offsets=`88-89` value=`3` children=`0`
+      UnaryOperator op=`++` pos=`post` type=`p:int|` line=`9` column=`9` offsets=`99-106` children=`1`
+        DeclRefExpr name=`total` type=`p:int|` line=`9` column=`9` offsets=`99-104` children=`0`
+    IfStmt line=`11` column=`5` offsets=`113-152` children=`2`
+      BinaryOperator name=`>` type=`p:int|` line=`11` column=`9` offsets=`117-126` children=`2`
+        UnexposedExpr name=`total` type=`p:int|` line=`11` column=`9` offsets=`117-122` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`11` column=`9` offsets=`117-122` children=`0`
+        IntegerLiteral type=`p:int|` line=`11` column=`17` offsets=`125-126` value=`3` children=`0`
+      CompoundStmt line=`11` column=`20` offsets=`128-152` children=`1`
+        UnaryOperator op=`++` pos=`post` type=`p:int|` line=`12` column=`9` offsets=`138-145` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`12` column=`9` offsets=`138-143` children=`0`
+    IfStmt line=`15` column=`5` offsets=`158-264` children=`3`
+      BinaryOperator name=`<` type=`p:int|` line=`15` column=`9` offsets=`162-171` children=`2`
+        UnexposedExpr name=`total` type=`p:int|` line=`15` column=`9` offsets=`162-167` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`15` column=`9` offsets=`162-167` children=`0`
+        IntegerLiteral type=`p:int|` line=`15` column=`17` offsets=`170-171` value=`3` children=`0`
+      CompoundStmt line=`15` column=`20` offsets=`173-197` children=`1`
+        UnaryOperator op=`--` pos=`post` type=`p:int|` line=`16` column=`9` offsets=`183-190` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`16` column=`9` offsets=`183-188` children=`0`
+      IfStmt line=`17` column=`12` offsets=`203-264` children=`3`
+        BinaryOperator name=`==` type=`p:int|` line=`17` column=`16` offsets=`207-213` children=`2`
+          UnexposedExpr name=`j` type=`p:int|` line=`17` column=`16` offsets=`207-208` children=`1`
+            DeclRefExpr name=`j` type=`p:int|` line=`17` column=`16` offsets=`207-208` children=`0`
+          IntegerLiteral type=`p:int|` line=`17` column=`21` offsets=`212-213` value=`1` children=`0`
+        CompoundStmt line=`17` column=`24` offsets=`215-235` children=`1`
+          UnaryOperator op=`++` pos=`post` type=`p:int|` line=`18` column=`9` offsets=`225-228` children=`1`
+            DeclRefExpr name=`j` type=`p:int|` line=`18` column=`9` offsets=`225-226` children=`0`
+        IfStmt line=`19` column=`12` offsets=`241-264` children=`2`
+          BinaryOperator name=`==` type=`p:int|` line=`19` column=`16` offsets=`245-251` children=`2`
+            UnexposedExpr name=`j` type=`p:int|` line=`19` column=`16` offsets=`245-246` children=`1`
+              DeclRefExpr name=`j` type=`p:int|` line=`19` column=`16` offsets=`245-246` children=`0`
+            IntegerLiteral type=`p:int|` line=`19` column=`21` offsets=`250-251` value=`2` children=`0`
+          UnaryOperator op=`++` pos=`post` type=`p:int|` line=`20` column=`9` offsets=`261-264` children=`1`
+            DeclRefExpr name=`j` type=`p:int|` line=`20` column=`9` offsets=`261-262` children=`0`
+    IfStmt line=`22` column=`5` offsets=`271-388` children=`3`
+      BinaryOperator name=`!=` type=`p:int|` line=`22` column=`9` offsets=`275-281` children=`2`
+        UnexposedExpr name=`j` type=`p:int|` line=`22` column=`9` offsets=`275-276` children=`1`
+          DeclRefExpr name=`j` type=`p:int|` line=`22` column=`9` offsets=`275-276` children=`0`
+        IntegerLiteral type=`p:int|` line=`22` column=`14` offsets=`280-281` value=`0` children=`0`
+      CompoundStmt line=`22` column=`17` offsets=`283-332` children=`2`
+        DeclStmt line=`23` column=`9` offsets=`293-309` children=`1`
+          VarDecl name=`total` type=`p:int|` line=`23` column=`9` offsets=`293-308` children=`1`
+            IntegerLiteral type=`p:int|` line=`23` column=`21` offsets=`305-308` value=`100` children=`0`
+        UnaryOperator op=`++` pos=`post` type=`p:int|` line=`24` column=`9` offsets=`318-325` children=`1`
+          DeclRefExpr name=`total` type=`p:int|` line=`24` column=`9` offsets=`318-323` children=`0`
+      IfStmt line=`25` column=`12` offsets=`338-388` children=`3`
+        BinaryOperator name=`==` type=`p:int|` line=`25` column=`16` offsets=`342-348` children=`2`
+          UnexposedExpr name=`j` type=`p:int|` line=`25` column=`16` offsets=`342-343` children=`1`
+            DeclRefExpr name=`j` type=`p:int|` line=`25` column=`16` offsets=`342-343` children=`0`
+          IntegerLiteral type=`p:int|` line=`25` column=`21` offsets=`347-348` value=`1` children=`0`
+        CompoundStmt line=`25` column=`24` offsets=`350-358` children=`0`
+        CompoundStmt line=`27` column=`12` offsets=`364-388` children=`1`
+          UnaryOperator op=`--` pos=`post` type=`p:int|` line=`28` column=`9` offsets=`374-381` children=`1`
+            DeclRefExpr name=`total` type=`p:int|` line=`28` column=`9` offsets=`374-379` children=`0`
+    ReturnStmt line=`31` column=`5` offsets=`394-402` children=`1`
+      IntegerLiteral type=`p:int|` line=`31` column=`12` offsets=`401-402` value=`0` children=`0`

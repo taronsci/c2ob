@@ -1,161 +1,167 @@
-FunctionDecl name=`square` return=`int` args=`[int]` children=`2`
-  ParmDecl name=`x` type=`int` children=`0`
+FunctionDecl name=`square` variadic=`false` return=`p:double|` args_count=`1` args=`p:int|` type=`p:double|F1(p:int|)` children=`2`
+  ParmDecl name=`x` type=`p:int|` children=`0`
   CompoundStmt children=`2`
     IfStmt children=`2`
-      BinaryOperator name=`==` offsets=`28-34` children=`2`
-        UnexposedExpr name=`x` type=`int` children=`1`
-          DeclRefExpr name=`x` type=`int` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
+      BinaryOperator name=`==` type=`p:int|` children=`2`
+        UnexposedExpr name=`x` type=`p:int|` children=`1`
+          DeclRefExpr name=`x` type=`p:int|` children=`0`
+        IntegerLiteral type=`p:int|` value=`0` children=`0`
       CompoundStmt children=`1`
         ReturnStmt children=`1`
-          UnexposedExpr name=`x` type=`int` children=`1`
-            DeclRefExpr name=`x` type=`int` children=`0`
+          UnexposedExpr name=`x` type=`p:double|` children=`1`
+            UnexposedExpr name=`x` type=`p:int|` children=`1`
+              DeclRefExpr name=`x` type=`p:int|` children=`0`
     ReturnStmt children=`1`
-      BinaryOperator name=`*` offsets=`73-78` children=`2`
-        UnexposedExpr name=`x` type=`int` children=`1`
-          DeclRefExpr name=`x` type=`int` children=`0`
-        UnexposedExpr name=`x` type=`int` children=`1`
-          DeclRefExpr name=`x` type=`int` children=`0`
-FunctionDecl name=`doSth` return=`void` args=`[char,int]` children=`3`
-  ParmDecl name=`a` type=`char` children=`0`
-  ParmDecl name=`b` type=`int` children=`0`
+      UnexposedExpr type=`p:double|` children=`1`
+        BinaryOperator name=`*` type=`p:int|` children=`2`
+          UnexposedExpr name=`x` type=`p:int|` children=`1`
+            DeclRefExpr name=`x` type=`p:int|` children=`0`
+          UnexposedExpr name=`x` type=`p:int|` children=`1`
+            DeclRefExpr name=`x` type=`p:int|` children=`0`
+FunctionDecl name=`do_sth` variadic=`false` return=`p:void|` args_count=`2` args=`p:char|;p:int|` type=`p:void|F2(p:char|;p:int|)` children=`3`
+  ParmDecl name=`a` type=`p:char|` children=`0`
+  ParmDecl name=`b` type=`p:int|` children=`0`
   CompoundStmt children=`4`
     DeclStmt children=`1`
-      VarDecl name=`g` type=`char` children=`1`
-        UnexposedExpr type=`char` children=`1`
-          ConditionalOperator type=`int` children=`3`
-            BinaryOperator name=`==` offsets=`124-130` children=`2`
-              UnexposedExpr name=`b` type=`int` children=`1`
-                DeclRefExpr name=`b` type=`int` children=`0`
-              IntegerLiteral type=`int` value=`5` children=`0`
-            IntegerLiteral type=`int` value=`7` children=`0`
-            IntegerLiteral type=`int` value=`6` children=`0`
+      VarDecl name=`g` type=`p:char|` children=`1`
+        UnexposedExpr type=`p:char|` children=`1`
+          ConditionalOperator type=`p:int|` children=`3`
+            BinaryOperator name=`==` type=`p:int|` children=`2`
+              UnexposedExpr name=`b` type=`p:int|` children=`1`
+                DeclRefExpr name=`b` type=`p:int|` children=`0`
+              IntegerLiteral type=`p:int|` value=`5` children=`0`
+            IntegerLiteral type=`p:int|` value=`7` children=`0`
+            IntegerLiteral type=`p:int|` value=`6` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`l` type=`int` children=`1`
-        ConditionalOperator type=`int` children=`3`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            UnexposedExpr name=`a` type=`char` children=`1`
-              DeclRefExpr name=`a` type=`char` children=`0`
-          IntegerLiteral type=`int` value=`7` children=`0`
-          IntegerLiteral type=`int` value=`6` children=`0`
-    BinaryOperator name=`=` offsets=`201-215` children=`2`
-      DeclRefExpr name=`l` type=`int` children=`0`
-      ConditionalOperator type=`int` children=`3`
-        IntegerLiteral type=`int` value=`3` children=`0`
-        IntegerLiteral type=`int` value=`2` children=`0`
-        IntegerLiteral type=`int` value=`10` children=`0`
+      VarDecl name=`l` type=`p:int|` children=`1`
+        ConditionalOperator type=`p:int|` children=`3`
+          UnexposedExpr name=`a` type=`p:int|` children=`1`
+            UnexposedExpr name=`a` type=`p:char|` children=`1`
+              DeclRefExpr name=`a` type=`p:char|` children=`0`
+          IntegerLiteral type=`p:int|` value=`7` children=`0`
+          IntegerLiteral type=`p:int|` value=`6` children=`0`
+    BinaryOperator name=`=` type=`p:int|` children=`2`
+      DeclRefExpr name=`l` type=`p:int|` children=`0`
+      ConditionalOperator type=`p:int|` children=`3`
+        IntegerLiteral type=`p:int|` value=`3` children=`0`
+        IntegerLiteral type=`p:int|` value=`2` children=`0`
+        IntegerLiteral type=`p:int|` value=`10` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`v` type=`char` children=`1`
-        UnexposedExpr type=`char` children=`1`
-          BinaryOperator name=`+` offsets=`269-274` children=`2`
-            UnexposedExpr name=`a` type=`int` children=`1`
-              UnexposedExpr name=`a` type=`char` children=`1`
-                DeclRefExpr name=`a` type=`char` children=`0`
-            IntegerLiteral type=`int` value=`5` children=`0`
-FunctionDecl name=`add` return=`int` args=`[int,int]` children=`2`
-  ParmDecl name=`a` type=`int` children=`0`
-  ParmDecl name=`b` type=`int` children=`0`
-FunctionDecl name=`main` return=`int` args=`[]` children=`1`
+      VarDecl name=`v` type=`p:char|` children=`1`
+        UnexposedExpr type=`p:char|` children=`1`
+          BinaryOperator name=`+` type=`p:int|` children=`2`
+            UnexposedExpr name=`a` type=`p:int|` children=`1`
+              UnexposedExpr name=`a` type=`p:char|` children=`1`
+                DeclRefExpr name=`a` type=`p:char|` children=`0`
+            IntegerLiteral type=`p:int|` value=`5` children=`0`
+FunctionDecl name=`add` variadic=`false` return=`p:int|` args_count=`2` args=`p:int|;p:int|` type=`p:int|F2(p:int|;p:int|)` children=`2`
+  ParmDecl name=`a` type=`p:int|` children=`0`
+  ParmDecl name=`b` type=`p:int|` children=`0`
+FunctionDecl name=`main` variadic=`false` return=`p:int|` args_count=`0` type=`p:int|F0` children=`1`
   CompoundStmt children=`14`
     DeclStmt children=`1`
-      VarDecl name=`a` type=`int` children=`1`
-        IntegerLiteral type=`int` value=`5` children=`0`
+      VarDecl name=`a` type=`p:int|` children=`1`
+        IntegerLiteral type=`p:int|` value=`5` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`b` type=`int` children=`1`
-        CallExpr name=`add` type=`int` children=`3`
-          UnexposedExpr name=`add` type=`int (*)(int, int)` children=`1`
-            DeclRefExpr name=`add` type=`int (int, int)` children=`0`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            DeclRefExpr name=`a` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`4` children=`0`
+      VarDecl name=`b` type=`p:int|` children=`1`
+        CallExpr name=`add` type=`p:int|` children=`3`
+          UnexposedExpr name=`add` type=`p:int|P,F2(p:int|;p:int|)` children=`1`
+            DeclRefExpr name=`add` type=`p:int|F2(p:int|;p:int|)` children=`0`
+          UnexposedExpr name=`a` type=`p:int|` children=`1`
+            DeclRefExpr name=`a` type=`p:int|` children=`0`
+          IntegerLiteral type=`p:int|` value=`4` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`c` type=`int` children=`1`
-        CallExpr name=`square` type=`int` children=`2`
-          UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-            DeclRefExpr name=`square` type=`int (int)` children=`0`
-          UnexposedExpr name=`b` type=`int` children=`1`
-            DeclRefExpr name=`b` type=`int` children=`0`
+      VarDecl name=`c` type=`p:int|` children=`1`
+        UnexposedExpr name=`square` type=`p:int|` children=`1`
+          CallExpr name=`square` type=`p:double|` children=`2`
+            UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+              DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+            UnexposedExpr name=`b` type=`p:int|` children=`1`
+              DeclRefExpr name=`b` type=`p:int|` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`d` type=`int` children=`1`
-        CallExpr name=`square` type=`int` children=`2`
-          UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-            DeclRefExpr name=`square` type=`int (int)` children=`0`
-          IntegerLiteral type=`int` value=`10` children=`0`
+      VarDecl name=`d` type=`p:int|` children=`1`
+        UnexposedExpr name=`square` type=`p:int|` children=`1`
+          CallExpr name=`square` type=`p:double|` children=`2`
+            UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+              DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+            IntegerLiteral type=`p:int|` value=`10` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`e` type=`char` children=`1`
-        UnexposedExpr type=`char` children=`1`
-          CharacterLiteral type=`int` value=`'b'` children=`0`
+      VarDecl name=`e` type=`p:char|` children=`1`
+        UnexposedExpr type=`p:char|` children=`1`
+          CharacterLiteral type=`p:int|` value=`'b'` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`f` type=`int` children=`1`
-        CallExpr name=`add` type=`int` children=`3`
-          UnexposedExpr name=`add` type=`int (*)(int, int)` children=`1`
-            DeclRefExpr name=`add` type=`int (int, int)` children=`0`
-          UnexposedExpr name=`e` type=`int` children=`1`
-            UnexposedExpr name=`e` type=`char` children=`1`
-              DeclRefExpr name=`e` type=`char` children=`0`
-          IntegerLiteral type=`int` value=`4` children=`0`
+      VarDecl name=`f` type=`p:int|` children=`1`
+        CallExpr name=`add` type=`p:int|` children=`3`
+          UnexposedExpr name=`add` type=`p:int|P,F2(p:int|;p:int|)` children=`1`
+            DeclRefExpr name=`add` type=`p:int|F2(p:int|;p:int|)` children=`0`
+          UnexposedExpr name=`e` type=`p:int|` children=`1`
+            UnexposedExpr name=`e` type=`p:char|` children=`1`
+              DeclRefExpr name=`e` type=`p:char|` children=`0`
+          IntegerLiteral type=`p:int|` value=`4` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`g` type=`int` children=`1`
-        CallExpr name=`add` type=`int` children=`3`
-          UnexposedExpr name=`add` type=`int (*)(int, int)` children=`1`
-            DeclRefExpr name=`add` type=`int (int, int)` children=`0`
-          CharacterLiteral type=`int` value=`'b'` children=`0`
-          IntegerLiteral type=`int` value=`4` children=`0`
+      VarDecl name=`g` type=`p:int|` children=`1`
+        CallExpr name=`add` type=`p:int|` children=`3`
+          UnexposedExpr name=`add` type=`p:int|P,F2(p:int|;p:int|)` children=`1`
+            DeclRefExpr name=`add` type=`p:int|F2(p:int|;p:int|)` children=`0`
+          CharacterLiteral type=`p:int|` value=`'b'` children=`0`
+          IntegerLiteral type=`p:int|` value=`4` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`h` type=`char` children=`1`
-        UnexposedExpr name=`square` type=`char` children=`1`
-          CallExpr name=`square` type=`int` children=`2`
-            UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-              DeclRefExpr name=`square` type=`int (int)` children=`0`
-            IntegerLiteral type=`int` value=`9` children=`0`
+      VarDecl name=`h` type=`p:char|` children=`1`
+        UnexposedExpr name=`square` type=`p:char|` children=`1`
+          CallExpr name=`square` type=`p:double|` children=`2`
+            UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+              DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+            IntegerLiteral type=`p:int|` value=`9` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`i` type=`int` children=`1`
-        CharacterLiteral type=`int` value=`'t'` children=`0`
-    CallExpr name=`doSth` type=`void` children=`3`
-      UnexposedExpr name=`doSth` type=`void (*)(char, int)` children=`1`
-        DeclRefExpr name=`doSth` type=`void (char, int)` children=`0`
-      UnexposedExpr type=`char` children=`1`
-        CharacterLiteral type=`int` value=`'a'` children=`0`
-      IntegerLiteral type=`int` value=`5` children=`0`
-    CallExpr name=`doSth` type=`void` children=`3`
-      UnexposedExpr name=`doSth` type=`void (*)(char, int)` children=`1`
-        DeclRefExpr name=`doSth` type=`void (char, int)` children=`0`
-      UnexposedExpr type=`char` children=`1`
-        IntegerLiteral type=`int` value=`48` children=`0`
-      CallExpr name=`square` type=`int` children=`2`
-        UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-          DeclRefExpr name=`square` type=`int (int)` children=`0`
-        IntegerLiteral type=`int` value=`2` children=`0`
-    BinaryOperator name=`=` offsets=`565-578` children=`2`
-      DeclRefExpr name=`h` type=`char` children=`0`
-      UnexposedExpr name=`square` type=`char` children=`1`
-        CallExpr name=`square` type=`int` children=`2`
-          UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-            DeclRefExpr name=`square` type=`int (int)` children=`0`
-          IntegerLiteral type=`int` value=`9` children=`0`
+      VarDecl name=`i` type=`p:int|` children=`1`
+        CharacterLiteral type=`p:int|` value=`'t'` children=`0`
+    CallExpr name=`do_sth` type=`p:void|` children=`3`
+      UnexposedExpr name=`do_sth` type=`p:void|P,F2(p:char|;p:int|)` children=`1`
+        DeclRefExpr name=`do_sth` type=`p:void|F2(p:char|;p:int|)` children=`0`
+      UnexposedExpr type=`p:char|` children=`1`
+        CharacterLiteral type=`p:int|` value=`'a'` children=`0`
+      IntegerLiteral type=`p:int|` value=`5` children=`0`
+    CallExpr name=`do_sth` type=`p:void|` children=`3`
+      UnexposedExpr name=`do_sth` type=`p:void|P,F2(p:char|;p:int|)` children=`1`
+        DeclRefExpr name=`do_sth` type=`p:void|F2(p:char|;p:int|)` children=`0`
+      UnexposedExpr type=`p:char|` children=`1`
+        IntegerLiteral type=`p:int|` value=`48` children=`0`
+      UnexposedExpr name=`square` type=`p:int|` children=`1`
+        CallExpr name=`square` type=`p:double|` children=`2`
+          UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+            DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+          IntegerLiteral type=`p:int|` value=`2` children=`0`
+    BinaryOperator name=`=` type=`p:char|` children=`2`
+      DeclRefExpr name=`h` type=`p:char|` children=`0`
+      UnexposedExpr name=`square` type=`p:char|` children=`1`
+        CallExpr name=`square` type=`p:double|` children=`2`
+          UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+            DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+          IntegerLiteral type=`p:int|` value=`9` children=`0`
     DeclStmt children=`1`
-      VarDecl name=`j` type=`int[3]` children=`2`
-        IntegerLiteral type=`int` value=`3` children=`0`
-        InitListExpr type=`int[3]` children=`3`
-          IntegerLiteral type=`int` value=`0` children=`0`
-          CharacterLiteral type=`int` value=`'p'` children=`0`
-          CallExpr name=`square` type=`int` children=`2`
-            UnexposedExpr name=`square` type=`int (*)(int)` children=`1`
-              DeclRefExpr name=`square` type=`int (int)` children=`0`
-            IntegerLiteral type=`int` value=`8` children=`0`
+      VarDecl name=`j` type=`p:int|A3` children=`2`
+        IntegerLiteral type=`p:int|` value=`3` children=`0`
+        InitListExpr type=`p:int|A3` children=`3`
+          IntegerLiteral type=`p:int|` value=`0` children=`0`
+          CharacterLiteral type=`p:int|` value=`'p'` children=`0`
+          UnexposedExpr name=`square` type=`p:int|` children=`1`
+            CallExpr name=`square` type=`p:double|` children=`2`
+              UnexposedExpr name=`square` type=`p:double|P,F1(p:int|)` children=`1`
+                DeclRefExpr name=`square` type=`p:double|F1(p:int|)` children=`0`
+              IntegerLiteral type=`p:int|` value=`8` children=`0`
     ReturnStmt children=`1`
-      IntegerLiteral type=`int` value=`0` children=`0`
-FunctionDecl name=`add` return=`int` args=`[int,int]` children=`3`
-  ParmDecl name=`a` type=`int` children=`0`
-  ParmDecl name=`b` type=`int` children=`0`
+      IntegerLiteral type=`p:int|` value=`0` children=`0`
+FunctionDecl name=`add` variadic=`false` return=`p:int|` args_count=`2` args=`p:int|;p:int|` type=`p:int|F2(p:int|;p:int|)` children=`3`
+  ParmDecl name=`a` type=`p:int|` children=`0`
+  ParmDecl name=`b` type=`p:int|` children=`0`
   CompoundStmt children=`2`
     DeclStmt children=`1`
-      VarDecl name=`c` type=`int` children=`1`
-        BinaryOperator name=`+` offsets=`671-676` children=`2`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            DeclRefExpr name=`a` type=`int` children=`0`
-          UnexposedExpr name=`b` type=`int` children=`1`
-            DeclRefExpr name=`b` type=`int` children=`0`
+      VarDecl name=`c` type=`p:int|` children=`1`
+        BinaryOperator name=`+` type=`p:int|` children=`2`
+          UnexposedExpr name=`a` type=`p:int|` children=`1`
+            DeclRefExpr name=`a` type=`p:int|` children=`0`
+          UnexposedExpr name=`b` type=`p:int|` children=`1`
+            DeclRefExpr name=`b` type=`p:int|` children=`0`
     ReturnStmt children=`1`
-      UnexposedExpr name=`c` type=`int` children=`1`
-        DeclRefExpr name=`c` type=`int` children=`0`
+      UnexposedExpr name=`c` type=`p:int|` children=`1`
+        DeclRefExpr name=`c` type=`p:int|` children=`0`

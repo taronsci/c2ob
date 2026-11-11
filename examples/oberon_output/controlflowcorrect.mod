@@ -3,17 +3,19 @@ CONST
     RED = 0;
     GREEN = 1;
     BLUE = 2;
+TYPE
+    Color* = LONGINT;
 VAR
-    colorenum : SET;
     total, j : INTEGER;
     i : INTEGER;
-    color : INTEGER;
+    color : Color;
     b: INTEGER;
     a: INTEGER;
     y, bLoop: INTEGER;
+    f: CHAR;
+    h: LONGINT;
+    fCase: LONGINT;
 BEGIN
-    colorEnum := {RED, GREEN, BLUE};
-
     j := 0;
 
     FOR i := 0 TO 4 BY 1 DO
@@ -33,8 +35,8 @@ BEGIN
     CASE color OF
         RED:
             total := total + 1;
-            INC(i, -1);
-    |   GREEN:
+            DEC(i);
+    |   -1 + 2:
             INC(total, 2);
     |   BLUE:
             total := total + 3;
@@ -42,20 +44,28 @@ BEGIN
         DEC(total, 1);
     END;
 
-    CASE i OF
+    f := 'f';
+    fCase := ORD('f');
+    CASE fCase OF
         0:
             INC(i, 2);
             INC(j, 1);
+            h := 8;
             INC(i, 1);
             j := j * 2;
-    |   1:
+    |   ORD('f'):
+            h := 8;
             INC(i, 1);
             j := j * 2;
-    |   2:
+    |   -2:
+            INC(fCase, 2);
+            total := j;
+            INC(j);
             INC(i, 3);
     ELSE
         DEC(i, 1);
     END;
+    f := CHR(fCase);
 
     b := 0;
     WHILE b < 5 DO

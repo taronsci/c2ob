@@ -1,261 +1,314 @@
-StructDecl name=`P` type=`struct P` children=`2`
-  FieldDecl name=`c` type=`int` children=`0`
-  FieldDecl name=`b` type=`int[3]` children=`1`
-    IntegerLiteral type=`int` value=`3` children=`0`
-StructDecl name=`N` type=`struct N` children=`4`
-  FieldDecl name=`a` type=`double` children=`0`
-  FieldDecl name=`b` type=`int` children=`0`
-  FieldDecl name=`p` type=`struct P` children=`1`
-    TypeRef name=`struct P` type=`struct P` children=`0`
-  FieldDecl name=`c` type=`char[5]` children=`1`
-    IntegerLiteral type=`int` value=`5` children=`0`
-StructDecl name=`Container1` type=`struct Container1` children=`1`
-  FieldDecl name=`items` type=`struct P *` children=`1`
-    TypeRef name=`struct P` type=`struct P` children=`0`
-FunctionDecl name=`foo1` return=`int` args=`[struct Container1 *,int]` children=`3`
-  ParmDecl name=`container` type=`struct Container1 *` children=`1`
-    TypeRef name=`struct Container1` type=`struct Container1` children=`0`
-  ParmDecl name=`index` type=`int` children=`0`
-  CompoundStmt children=`1`
-    ReturnStmt children=`1`
-      UnexposedExpr name=`c` type=`int` children=`1`
-        MemberRefExpr name=`c` offsets=`219-244` children=`1`
-          ArraySubscriptExpr offsets=`219-242` children=`2`
-            UnexposedExpr name=`items` type=`struct P *` children=`1`
-              MemberRefExpr name=`items` offsets=`219-235` children=`1`
-                UnexposedExpr name=`container` type=`struct Container1 *` children=`1`
-                  DeclRefExpr name=`container` type=`struct Container1 *` children=`0`
-            UnexposedExpr name=`index` type=`int` children=`1`
-              DeclRefExpr name=`index` type=`int` children=`0`
-FunctionDecl name=`add` return=`int` args=`[]` children=`0`
-EnumDecl name=`Color` type=`enum Color` children=`1`
-  EnumConstantDecl name=`GREEN` type=`int` children=`0`
-FunctionDecl name=`main` return=`int` args=`[]` children=`1`
-  CompoundStmt children=`43`
-    DeclStmt children=`1`
-      VarDecl name=`i` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`j` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`ch` type=`char` children=`0`
-    DeclStmt children=`2`
-      VarDecl name=`a` type=`int` children=`1`
-        IntegerLiteral type=`int` value=`5` children=`0`
-      VarDecl name=`b` type=`int` children=`1`
-        UnaryOperator op=`-` pos=`pre` children=`1`
-          IntegerLiteral type=`int` value=`6` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`c` type=`int` children=`1`
-        BinaryOperator name=`+` offsets=`382-388` children=`2`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            DeclRefExpr name=`a` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`10` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`g` type=`int[c]` children=`1`
-        DeclRefExpr name=`c` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`n` type=`struct N` children=`1`
-        TypeRef name=`struct N` type=`struct N` children=`0`
-    BinaryOperator name=`=` offsets=`526-533` children=`2`
-      MemberRefExpr name=`b` offsets=`526-529` children=`1`
-        DeclRefExpr name=`n` type=`struct N` children=`0`
-      UnexposedExpr name=`c` type=`int` children=`1`
-        DeclRefExpr name=`c` type=`int` children=`0`
-    BinaryOperator name=`=` offsets=`539-548` children=`2`
-      MemberRefExpr name=`a` offsets=`539-542` children=`1`
-        DeclRefExpr name=`n` type=`struct N` children=`0`
-      FloatingLiteral type=`double` value=`5.5` children=`0`
-    BinaryOperator name=`=` offsets=`554-566` children=`2`
-      ArraySubscriptExpr offsets=`554-560` children=`2`
-        UnexposedExpr name=`c` type=`char *` children=`1`
-          MemberRefExpr name=`c` offsets=`554-557` children=`1`
-            DeclRefExpr name=`n` type=`struct N` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
-      UnexposedExpr type=`char` children=`1`
-        CharacterLiteral type=`int` value=`'a'` children=`0`
-    BinaryOperator name=`=` offsets=`573-584` children=`2`
-      MemberRefExpr name=`c` offsets=`573-578` children=`1`
-        MemberRefExpr name=`p` offsets=`573-576` children=`1`
-          DeclRefExpr name=`n` type=`struct N` children=`0`
-      UnexposedExpr name=`a` type=`int` children=`1`
-        UnexposedExpr name=`a` type=`double` children=`1`
-          MemberRefExpr name=`a` offsets=`581-584` children=`1`
-            DeclRefExpr name=`n` type=`struct N` children=`0`
-    BinaryOperator name=`=` offsets=`590-607` children=`2`
-      ArraySubscriptExpr offsets=`590-598` children=`2`
-        UnexposedExpr name=`b` type=`int *` children=`1`
-          MemberRefExpr name=`b` offsets=`590-595` children=`1`
-            MemberRefExpr name=`p` offsets=`590-593` children=`1`
-              DeclRefExpr name=`n` type=`struct N` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
-      UnexposedExpr type=`int` children=`1`
-        UnexposedExpr type=`char` children=`1`
-          ArraySubscriptExpr offsets=`601-607` children=`2`
-            UnexposedExpr name=`c` type=`char *` children=`1`
-              MemberRefExpr name=`c` offsets=`601-604` children=`1`
-                DeclRefExpr name=`n` type=`struct N` children=`0`
-            IntegerLiteral type=`int` value=`0` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`p` type=`struct P[2]` children=`2`
-        TypeRef name=`struct P` type=`struct P` children=`0`
-        IntegerLiteral type=`int` value=`2` children=`0`
-    BinaryOperator name=`=` offsets=`633-643` children=`2`
-      MemberRefExpr name=`c` offsets=`633-639` children=`1`
-        ArraySubscriptExpr offsets=`633-637` children=`2`
-          UnexposedExpr name=`p` type=`struct P *` children=`1`
-            DeclRefExpr name=`p` type=`struct P[2]` children=`0`
-          IntegerLiteral type=`int` value=`0` children=`0`
-      IntegerLiteral type=`int` value=`1` children=`0`
-    BinaryOperator name=`=` offsets=`649-666` children=`2`
-      ArraySubscriptExpr offsets=`649-658` children=`2`
-        UnexposedExpr name=`b` type=`int *` children=`1`
-          MemberRefExpr name=`b` offsets=`649-655` children=`1`
-            ArraySubscriptExpr offsets=`649-653` children=`2`
-              UnexposedExpr name=`p` type=`struct P *` children=`1`
-                DeclRefExpr name=`p` type=`struct P[2]` children=`0`
-              IntegerLiteral type=`int` value=`1` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
-      BinaryOperator name=`+` offsets=`661-666` children=`2`
-        IntegerLiteral type=`int` value=`5` children=`0`
-        IntegerLiteral type=`int` value=`6` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`color` type=`enum Color` children=`2`
-        TypeRef name=`enum Color` type=`enum Color` children=`0`
-        UnexposedExpr name=`GREEN` type=`enum Color` children=`1`
-          DeclRefExpr name=`GREEN` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`arr` type=`int[5]` children=`2`
-        IntegerLiteral type=`int` value=`5` children=`0`
-        InitListExpr type=`int[5]` children=`4`
-          IntegerLiteral type=`int` value=`1` children=`0`
-          IntegerLiteral type=`int` value=`2` children=`0`
-          IntegerLiteral type=`int` value=`3` children=`0`
-          IntegerLiteral type=`int` value=`4` children=`0`
-    BinaryOperator name=`=` offsets=`735-746` children=`2`
-      ArraySubscriptExpr offsets=`735-741` children=`2`
-        UnexposedExpr name=`arr` type=`int *` children=`1`
-          DeclRefExpr name=`arr` type=`int[5]` children=`0`
-        IntegerLiteral type=`int` value=`4` children=`0`
-      IntegerLiteral type=`int` value=`10` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`matrix` type=`int[3][4]` children=`2`
-        IntegerLiteral type=`int` value=`4` children=`0`
-        IntegerLiteral type=`int` value=`3` children=`0`
-    BinaryOperator name=`=` offsets=`775-791` children=`2`
-      ArraySubscriptExpr offsets=`775-787` children=`2`
-        UnexposedExpr type=`int *` children=`1`
-          ArraySubscriptExpr offsets=`775-784` children=`2`
-            UnexposedExpr name=`matrix` type=`int (*)[4]` children=`1`
-              DeclRefExpr name=`matrix` type=`int[3][4]` children=`0`
-            IntegerLiteral type=`int` value=`1` children=`0`
-        IntegerLiteral type=`int` value=`2` children=`0`
-      IntegerLiteral type=`int` value=`7` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`f` type=`float` children=`1`
-        UnexposedExpr type=`float` children=`1`
-          FloatingLiteral type=`double` value=`4.5` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`fl` type=`float` children=`1`
-        FloatingLiteral type=`float` value=`4.5f` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`db` type=`double` children=`1`
-        FloatingLiteral type=`double` value=`5.4` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`s1` type=`char[6]` children=`1`
-        StringLiteral name=`"hello"` type=`char[6]` value=`"hello"` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`s2` type=`char *` children=`1`
-        UnexposedExpr type=`char *` children=`1`
-          StringLiteral name=`"world"` type=`char[6]` value=`"world"` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`no_cast` type=`double` children=`1`
-        UnexposedExpr name=`a` type=`double` children=`1`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            DeclRefExpr name=`a` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`cast` type=`double` children=`1`
-        CStyleCastExpr type=`double` offsets=`957-967` children=`1`
-          UnexposedExpr name=`a` type=`int` children=`1`
-            DeclRefExpr name=`a` type=`int` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`l` type=`long` children=`1`
-        UnexposedExpr type=`long` children=`1`
-          IntegerLiteral type=`int` value=`4` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`lo` type=`long` children=`1`
-        IntegerLiteral type=`long` value=`4l` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`s` type=`short` children=`1`
-        UnexposedExpr type=`short` children=`1`
-          IntegerLiteral type=`int` value=`3` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`ui` type=`unsigned int` children=`1`
-        IntegerLiteral type=`unsigned int` value=`400u` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`ul` type=`unsigned long` children=`1`
-        IntegerLiteral type=`unsigned long` value=`5000ul` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`ll` type=`long long` children=`1`
-        IntegerLiteral type=`long long` value=`5ll` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`ld` type=`long double` children=`1`
-        FloatingLiteral type=`long double` value=`10.5l` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`e` type=`int` children=`1`
-        ParenExpr type=`int` children=`1`
-          BinaryOperator name=`=` offsets=`1198-1203` children=`2`
-            DeclRefExpr name=`i` type=`int` children=`0`
-            IntegerLiteral type=`int` value=`6` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`o` type=`int` children=`1`
-        BinaryOperator name=`=` offsets=`1218-1223` children=`2`
-          DeclRefExpr name=`i` type=`int` children=`0`
-          IntegerLiteral type=`int` value=`5` children=`0`
-    BinaryOperator name=`=` offsets=`1229-1244` children=`2`
-      DeclRefExpr name=`c` type=`int` children=`0`
-      BinaryOperator name=`=` offsets=`1233-1244` children=`2`
-        DeclRefExpr name=`i` type=`int` children=`0`
-        ParenExpr type=`int` children=`1`
-          BinaryOperator name=`+` offsets=`1238-1243` children=`2`
-            IntegerLiteral type=`int` value=`5` children=`0`
-            IntegerLiteral type=`int` value=`6` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`cube` type=`int[3][2][1]` children=`4`
-        IntegerLiteral type=`int` value=`1` children=`0`
-        IntegerLiteral type=`int` value=`2` children=`0`
-        IntegerLiteral type=`int` value=`3` children=`0`
-        InitListExpr type=`int[3][2][1]` children=`0`
-    BinaryOperator name=`=` offsets=`1279-1296` children=`2`
-      ArraySubscriptExpr offsets=`1279-1292` children=`2`
-        UnexposedExpr type=`int *` children=`1`
-          ArraySubscriptExpr offsets=`1279-1289` children=`2`
-            UnexposedExpr type=`int (*)[1]` children=`1`
-              ArraySubscriptExpr offsets=`1279-1286` children=`2`
-                UnexposedExpr name=`cube` type=`int (*)[2][1]` children=`1`
-                  DeclRefExpr name=`cube` type=`int[3][2][1]` children=`0`
-                IntegerLiteral type=`int` value=`0` children=`0`
-            IntegerLiteral type=`int` value=`0` children=`0`
-        IntegerLiteral type=`int` value=`0` children=`0`
-      IntegerLiteral type=`int` value=`1` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`fp` type=`int` children=`1`
-        UnaryOperator op=`-` pos=`pre` children=`1`
-          ParenExpr type=`int` children=`1`
-            BinaryOperator name=`-` offsets=`1314-1319` children=`2`
-              IntegerLiteral type=`int` value=`4` children=`0`
-              IntegerLiteral type=`int` value=`5` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`fe` type=`int` children=`1`
-        BinaryOperator name=`*` offsets=`1335-1347` children=`2`
-          UnaryOperator op=`-` pos=`pre` children=`1`
-            ParenExpr type=`int` children=`1`
-              BinaryOperator name=`-` offsets=`1337-1342` children=`2`
-                IntegerLiteral type=`int` value=`3` children=`0`
-                IntegerLiteral type=`int` value=`8` children=`0`
-          IntegerLiteral type=`int` value=`7` children=`0`
-    BinaryOperator name=`=` offsets=`1354-1361` children=`2`
-      ParenExpr type=`int` children=`1`
-        DeclRefExpr name=`c` type=`int` children=`0`
-      IntegerLiteral type=`int` value=`5` children=`0`
-    ReturnStmt children=`1`
-      IntegerLiteral type=`int` value=`0` children=`0`
+VarDecl name=`hello` type=`p:int|` storage=`extern` line=`3` column=`1` offsets=`20-36` children=`0`
+FunctionDecl name=`doSth` variadic=`false` return=`p:void|` args_count=`0` type=`p:void|F0` storage=`static` line=`4` column=`1` offsets=`38-59` children=`1`
+  CompoundStmt storage=`static` line=`4` column=`20` offsets=`57-59` children=`0`
+FunctionDecl name=`doStElse` variadic=`true` return=`p:void|` args_count=`1` args=`p:int|` type=`p:void|F1v(p:int|)` storage=`static` line=`5` column=`1` offsets=`60-94` children=`2`
+  ParmDecl name=`a` type=`p:int|` line=`5` column=`22` offsets=`81-86` children=`0`
+  CompoundStmt storage=`static` line=`5` column=`33` offsets=`92-94` children=`0`
+FunctionDecl name=`doSthElse` variadic=`false` return=`p:void|` args_count=`0` type=`p:void|F0` storage=`static` line=`6` column=`1` offsets=`95-118` children=`0`
+TypedefDecl name=`variadic_fn` underlying=`p:int|P,F1v(Cp:char|P)` type=`p:variadic_fn|` line=`7` column=`1` offsets=`120-171` children=`1`
+  ParmDecl name=`format` type=`Cp:char|P` line=`7` column=`28` offsets=`147-165` children=`0`
+TypedefDecl name=`callback` underlying=`p:int|P,F1(p:double|)` type=`p:callback|` line=`8` column=`1` offsets=`173-204` children=`1`
+  ParmDecl type=`p:double|` line=`8` column=`25` offsets=`197-203` children=`0`
+StructDecl name=`P` type=`s:P|` line=`10` column=`1` offsets=`207-244` children=`2`
+  FieldDecl name=`c` type=`p:int|` line=`11` column=`5` offsets=`222-227` children=`0`
+  FieldDecl name=`b` type=`p:int|A3` line=`12` column=`5` offsets=`233-241` children=`1`
+    IntegerLiteral type=`p:int|` line=`12` column=`11` offsets=`239-240` value=`3` children=`0`
+StructDecl name=`N` type=`s:N|` line=`15` column=`1` offsets=`247-315` children=`4`
+  FieldDecl name=`a` type=`p:double|` line=`16` column=`5` offsets=`262-270` children=`0`
+  FieldDecl name=`b` type=`p:int|` line=`17` column=`5` offsets=`276-281` children=`0`
+  FieldDecl name=`p` type=`s:P|` line=`18` column=`5` offsets=`287-297` children=`1`
+    TypeRef name=`struct P` type=`s:P|` line=`18` column=`12` offsets=`294-295` children=`0`
+  FieldDecl name=`c` type=`p:char|A5` line=`19` column=`5` offsets=`303-312` children=`1`
+    IntegerLiteral type=`p:int|` line=`19` column=`12` offsets=`310-311` value=`5` children=`0`
+StructDecl name=`Container1` type=`s:Container1|` line=`22` column=`1` offsets=`318-360` children=`1`
+  FieldDecl name=`items` type=`s:P|P` line=`23` column=`5` offsets=`342-357` children=`1`
+    TypeRef name=`struct P` type=`s:P|` line=`23` column=`12` offsets=`349-350` children=`0`
+FunctionDecl name=`foo1` variadic=`false` return=`p:int|` args_count=`2` args=`s:Container1|P;p:int|` type=`p:int|F2(s:Container1|P;p:int|)` line=`26` column=`1` offsets=`363-454` children=`3`
+  ParmDecl name=`container` type=`s:Container1|P` line=`26` column=`10` offsets=`372-400` children=`1`
+    TypeRef name=`struct Container1` type=`s:Container1|` line=`26` column=`17` offsets=`379-389` children=`0`
+  ParmDecl name=`index` type=`p:int|` line=`26` column=`40` offsets=`402-411` children=`0`
+  CompoundStmt line=`26` column=`51` offsets=`413-454` children=`1`
+    ReturnStmt line=`27` column=`5` offsets=`419-451` children=`1`
+      UnexposedExpr name=`c` type=`p:int|` line=`27` column=`12` offsets=`426-451` children=`1`
+        MemberRefExpr name=`c` type=`p:int|` line=`27` column=`12` offsets=`426-451` children=`1`
+          ArraySubscriptExpr type=`s:P|` line=`27` column=`12` offsets=`426-449` children=`2`
+            UnexposedExpr name=`items` type=`s:P|P` line=`27` column=`12` offsets=`426-442` children=`1`
+              MemberRefExpr name=`items` type=`s:P|P` line=`27` column=`12` offsets=`426-442` children=`1`
+                UnexposedExpr name=`container` type=`s:Container1|P` line=`27` column=`12` offsets=`426-435` children=`1`
+                  DeclRefExpr name=`container` type=`s:Container1|P` line=`27` column=`12` offsets=`426-435` children=`0`
+            UnexposedExpr name=`index` type=`p:int|` line=`27` column=`29` offsets=`443-448` children=`1`
+              DeclRefExpr name=`index` type=`p:int|` line=`27` column=`29` offsets=`443-448` children=`0`
+FunctionDecl name=`foo2` variadic=`false` return=`p:int|` args_count=`2` args=`p:int|;s:Container1|P` type=`p:int|F2(p:int|;s:Container1|P)` line=`30` column=`1` offsets=`456-547` children=`3`
+  ParmDecl name=`index` type=`p:int|` line=`30` column=`10` offsets=`465-474` children=`0`
+  ParmDecl name=`container` type=`s:Container1|P` line=`30` column=`21` offsets=`476-504` children=`1`
+    TypeRef name=`struct Container1` type=`s:Container1|` line=`30` column=`28` offsets=`483-493` children=`0`
+  CompoundStmt line=`30` column=`51` offsets=`506-547` children=`1`
+    ReturnStmt line=`31` column=`5` offsets=`512-544` children=`1`
+      UnexposedExpr name=`c` type=`p:int|` line=`31` column=`12` offsets=`519-544` children=`1`
+        MemberRefExpr name=`c` type=`p:int|` line=`31` column=`12` offsets=`519-544` children=`1`
+          ArraySubscriptExpr type=`s:P|` line=`31` column=`12` offsets=`519-542` children=`2`
+            UnexposedExpr name=`items` type=`s:P|P` line=`31` column=`12` offsets=`519-535` children=`1`
+              MemberRefExpr name=`items` type=`s:P|P` line=`31` column=`12` offsets=`519-535` children=`1`
+                UnexposedExpr name=`container` type=`s:Container1|P` line=`31` column=`12` offsets=`519-528` children=`1`
+                  DeclRefExpr name=`container` type=`s:Container1|P` line=`31` column=`12` offsets=`519-528` children=`0`
+            UnexposedExpr name=`index` type=`p:int|` line=`31` column=`29` offsets=`536-541` children=`1`
+              DeclRefExpr name=`index` type=`p:int|` line=`31` column=`29` offsets=`536-541` children=`0`
+EnumDecl name=`Color` type=`e:Color|` line=`39` column=`1` offsets=`599-673` children=`4`
+  EnumConstantDecl name=`GREEN` type=`p:int|` line=`40` column=`5` offsets=`616-627` children=`1`
+    CharacterLiteral type=`p:int|` line=`40` column=`13` offsets=`624-627` value=`'a'` children=`0`
+  EnumConstantDecl name=`BLUE` type=`p:int|` line=`41` column=`5` offsets=`633-644` children=`1`
+    IntegerLiteral type=`p:int|` line=`41` column=`12` offsets=`640-644` value=`0X01` children=`0`
+  EnumConstantDecl name=`YELLOW` type=`p:int|` line=`42` column=`5` offsets=`650-656` children=`0`
+  EnumConstantDecl name=`BLACK` type=`p:int|` line=`43` column=`5` offsets=`662-671` children=`1`
+    IntegerLiteral type=`p:int|` line=`43` column=`13` offsets=`670-671` value=`5` children=`0`
+FunctionDecl name=`main` variadic=`false` return=`p:int|` args_count=`0` type=`p:int|F0` line=`46` column=`1` offsets=`676-2107` children=`1`
+  CompoundStmt line=`46` column=`16` offsets=`691-2107` children=`50`
+    DeclStmt line=`48` column=`5` offsets=`727-742` children=`1`
+      VarDecl name=`ptr` type=`Cp:int|P` line=`48` column=`5` offsets=`727-741` children=`0`
+    DeclStmt line=`49` column=`5` offsets=`747-760` children=`1`
+      VarDecl name=`d` type=`p:int|CP` line=`49` column=`5` offsets=`747-759` children=`0`
+    DeclStmt line=`50` column=`5` offsets=`765-808` children=`1`
+      FunctionDecl name=`complex_func` variadic=`false` return=`p:int|P,A5,P` args_count=`1` args=`p:int|P,F0` type=`p:int|F1(p:int|P,F0),P,A5,P` line=`50` column=`5` offsets=`765-807` children=`2`
+        IntegerLiteral type=`p:int|` line=`50` column=`45` offsets=`805-806` value=`5` children=`0`
+        ParmDecl name=`param` type=`p:int|P,F0` line=`50` column=`25` offsets=`785-802` children=`0`
+    DeclStmt line=`51` column=`5` offsets=`828-846` children=`1`
+      VarDecl name=`cb` type=`p:int|P,F1(p:double|)` line=`51` column=`5` offsets=`828-845` children=`1`
+        ParmDecl type=`p:double|` line=`51` column=`15` offsets=`838-844` children=`0`
+    DeclStmt line=`57` column=`5` offsets=`906-919` children=`1`
+      VarDecl name=`i` type=`p:int|` storage=`static` line=`57` column=`5` offsets=`906-918` children=`0`
+    DeclStmt line=`58` column=`5` offsets=`924-930` children=`1`
+      VarDecl name=`j` type=`p:int|` line=`58` column=`5` offsets=`924-929` children=`0`
+    DeclStmt line=`60` column=`5` offsets=`936-944` children=`1`
+      VarDecl name=`ch` type=`p:char|` line=`60` column=`5` offsets=`936-943` children=`0`
+    DeclStmt line=`61` column=`5` offsets=`949-967` children=`2`
+      VarDecl name=`a` type=`p:int|` line=`61` column=`5` offsets=`949-958` children=`1`
+        IntegerLiteral type=`p:int|` line=`61` column=`13` offsets=`957-958` value=`5` children=`0`
+      VarDecl name=`b` type=`p:int|` line=`61` column=`16` offsets=`960-966` children=`1`
+        UnaryOperator op=`-` pos=`pre` type=`p:int|` line=`61` column=`20` offsets=`964-966` children=`1`
+          IntegerLiteral type=`p:int|` line=`61` column=`21` offsets=`965-966` value=`6` children=`0`
+    DeclStmt line=`63` column=`5` offsets=`973-988` children=`1`
+      VarDecl name=`c` type=`p:int|` line=`63` column=`5` offsets=`973-987` children=`1`
+        BinaryOperator name=`+` type=`p:int|` line=`63` column=`13` offsets=`981-987` children=`2`
+          UnexposedExpr name=`a` type=`p:int|` line=`63` column=`13` offsets=`981-982` children=`1`
+            DeclRefExpr name=`a` type=`p:int|` line=`63` column=`13` offsets=`981-982` children=`0`
+          IntegerLiteral type=`p:int|` line=`63` column=`17` offsets=`985-987` value=`10` children=`0`
+    DeclStmt line=`65` column=`5` offsets=`994-1003` children=`1`
+      VarDecl name=`g` type=`p:int|A?` line=`65` column=`5` offsets=`994-1002` children=`1`
+        DeclRefExpr name=`c` type=`p:int|` line=`65` column=`11` offsets=`1000-1001` children=`0`
+    DeclStmt line=`67` column=`5` offsets=`1009-1020` children=`1`
+      VarDecl name=`n` type=`s:N|` line=`67` column=`5` offsets=`1009-1019` children=`1`
+        TypeRef name=`struct N` type=`s:N|` line=`67` column=`12` offsets=`1016-1017` children=`0`
+    DeclStmt line=`68` column=`5` offsets=`1025-1044` children=`1`
+      VarDecl name=`str` type=`s:N|P` line=`68` column=`5` offsets=`1025-1043` children=`2`
+        TypeRef name=`struct N` type=`s:N|` line=`68` column=`12` offsets=`1032-1033` children=`0`
+        UnaryOperator op=`&` pos=`pre` type=`s:N|P` line=`68` column=`21` offsets=`1041-1043` children=`1`
+          DeclRefExpr name=`n` type=`s:N|` line=`68` column=`22` offsets=`1042-1043` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`76` column=`5` offsets=`1172-1179` children=`2`
+      MemberRefExpr name=`b` type=`p:int|` line=`76` column=`5` offsets=`1172-1175` children=`1`
+        DeclRefExpr name=`n` type=`s:N|` line=`76` column=`5` offsets=`1172-1173` children=`0`
+      UnexposedExpr name=`c` type=`p:int|` line=`76` column=`11` offsets=`1178-1179` children=`1`
+        DeclRefExpr name=`c` type=`p:int|` line=`76` column=`11` offsets=`1178-1179` children=`0`
+    BinaryOperator name=`=` type=`p:double|` line=`77` column=`5` offsets=`1185-1194` children=`2`
+      MemberRefExpr name=`a` type=`p:double|` line=`77` column=`5` offsets=`1185-1188` children=`1`
+        DeclRefExpr name=`n` type=`s:N|` line=`77` column=`5` offsets=`1185-1186` children=`0`
+      FloatingLiteral type=`p:double|` line=`77` column=`11` offsets=`1191-1194` value=`5.5` children=`0`
+    BinaryOperator name=`=` type=`p:char|` line=`78` column=`5` offsets=`1200-1212` children=`2`
+      ArraySubscriptExpr type=`p:char|` line=`78` column=`5` offsets=`1200-1206` children=`2`
+        UnexposedExpr name=`c` type=`p:char|P` line=`78` column=`5` offsets=`1200-1203` children=`1`
+          MemberRefExpr name=`c` type=`p:char|A5` line=`78` column=`5` offsets=`1200-1203` children=`1`
+            DeclRefExpr name=`n` type=`s:N|` line=`78` column=`5` offsets=`1200-1201` children=`0`
+        IntegerLiteral type=`p:int|` line=`78` column=`9` offsets=`1204-1205` value=`0` children=`0`
+      UnexposedExpr type=`p:char|` line=`78` column=`14` offsets=`1209-1212` children=`1`
+        CharacterLiteral type=`p:int|` line=`78` column=`14` offsets=`1209-1212` value=`'a'` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`80` column=`5` offsets=`1219-1230` children=`2`
+      MemberRefExpr name=`c` type=`p:int|` line=`80` column=`5` offsets=`1219-1224` children=`1`
+        MemberRefExpr name=`p` type=`s:P|` line=`80` column=`5` offsets=`1219-1222` children=`1`
+          DeclRefExpr name=`n` type=`s:N|` line=`80` column=`5` offsets=`1219-1220` children=`0`
+      UnexposedExpr name=`a` type=`p:int|` line=`80` column=`13` offsets=`1227-1230` children=`1`
+        UnexposedExpr name=`a` type=`p:double|` line=`80` column=`13` offsets=`1227-1230` children=`1`
+          MemberRefExpr name=`a` type=`p:double|` line=`80` column=`13` offsets=`1227-1230` children=`1`
+            DeclRefExpr name=`n` type=`s:N|` line=`80` column=`13` offsets=`1227-1228` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`81` column=`5` offsets=`1236-1253` children=`2`
+      ArraySubscriptExpr type=`p:int|` line=`81` column=`5` offsets=`1236-1244` children=`2`
+        UnexposedExpr name=`b` type=`p:int|P` line=`81` column=`5` offsets=`1236-1241` children=`1`
+          MemberRefExpr name=`b` type=`p:int|A3` line=`81` column=`5` offsets=`1236-1241` children=`1`
+            MemberRefExpr name=`p` type=`s:P|` line=`81` column=`5` offsets=`1236-1239` children=`1`
+              DeclRefExpr name=`n` type=`s:N|` line=`81` column=`5` offsets=`1236-1237` children=`0`
+        IntegerLiteral type=`p:int|` line=`81` column=`11` offsets=`1242-1243` value=`0` children=`0`
+      UnexposedExpr type=`p:int|` line=`81` column=`16` offsets=`1247-1253` children=`1`
+        UnexposedExpr type=`p:char|` line=`81` column=`16` offsets=`1247-1253` children=`1`
+          ArraySubscriptExpr type=`p:char|` line=`81` column=`16` offsets=`1247-1253` children=`2`
+            UnexposedExpr name=`c` type=`p:char|P` line=`81` column=`16` offsets=`1247-1250` children=`1`
+              MemberRefExpr name=`c` type=`p:char|A5` line=`81` column=`16` offsets=`1247-1250` children=`1`
+                DeclRefExpr name=`n` type=`s:N|` line=`81` column=`16` offsets=`1247-1248` children=`0`
+            IntegerLiteral type=`p:int|` line=`81` column=`20` offsets=`1251-1252` value=`0` children=`0`
+    DeclStmt line=`83` column=`5` offsets=`1260-1274` children=`1`
+      VarDecl name=`p` type=`s:P|A2` line=`83` column=`5` offsets=`1260-1273` children=`2`
+        TypeRef name=`struct P` type=`s:P|` line=`83` column=`12` offsets=`1267-1268` children=`0`
+        IntegerLiteral type=`p:int|` line=`83` column=`16` offsets=`1271-1272` value=`2` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`84` column=`5` offsets=`1279-1289` children=`2`
+      MemberRefExpr name=`c` type=`p:int|` line=`84` column=`5` offsets=`1279-1285` children=`1`
+        ArraySubscriptExpr type=`s:P|` line=`84` column=`5` offsets=`1279-1283` children=`2`
+          UnexposedExpr name=`p` type=`s:P|P` line=`84` column=`5` offsets=`1279-1280` children=`1`
+            DeclRefExpr name=`p` type=`s:P|A2` line=`84` column=`5` offsets=`1279-1280` children=`0`
+          IntegerLiteral type=`p:int|` line=`84` column=`7` offsets=`1281-1282` value=`0` children=`0`
+      IntegerLiteral type=`p:int|` line=`84` column=`14` offsets=`1288-1289` value=`1` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`85` column=`5` offsets=`1295-1312` children=`2`
+      ArraySubscriptExpr type=`p:int|` line=`85` column=`5` offsets=`1295-1304` children=`2`
+        UnexposedExpr name=`b` type=`p:int|P` line=`85` column=`5` offsets=`1295-1301` children=`1`
+          MemberRefExpr name=`b` type=`p:int|A3` line=`85` column=`5` offsets=`1295-1301` children=`1`
+            ArraySubscriptExpr type=`s:P|` line=`85` column=`5` offsets=`1295-1299` children=`2`
+              UnexposedExpr name=`p` type=`s:P|P` line=`85` column=`5` offsets=`1295-1296` children=`1`
+                DeclRefExpr name=`p` type=`s:P|A2` line=`85` column=`5` offsets=`1295-1296` children=`0`
+              IntegerLiteral type=`p:int|` line=`85` column=`7` offsets=`1297-1298` value=`1` children=`0`
+        IntegerLiteral type=`p:int|` line=`85` column=`12` offsets=`1302-1303` value=`0` children=`0`
+      BinaryOperator name=`+` type=`p:int|` line=`85` column=`17` offsets=`1307-1312` children=`2`
+        IntegerLiteral type=`p:int|` line=`85` column=`17` offsets=`1307-1308` value=`5` children=`0`
+        IntegerLiteral type=`p:int|` line=`85` column=`21` offsets=`1311-1312` value=`6` children=`0`
+    DeclStmt line=`87` column=`5` offsets=`1319-1344` children=`1`
+      VarDecl name=`color` type=`e:Color|` line=`87` column=`5` offsets=`1319-1343` children=`2`
+        TypeRef name=`enum Color` type=`e:Color|` line=`87` column=`10` offsets=`1324-1329` children=`0`
+        UnexposedExpr name=`GREEN` type=`e:Color|` line=`87` column=`24` offsets=`1338-1343` children=`1`
+          DeclRefExpr name=`GREEN` type=`p:int|` line=`87` column=`24` offsets=`1338-1343` children=`0`
+    DeclStmt line=`89` column=`5` offsets=`1350-1376` children=`1`
+      VarDecl name=`arr` type=`p:int|A5` line=`89` column=`5` offsets=`1350-1375` children=`2`
+        IntegerLiteral type=`p:int|` line=`89` column=`13` offsets=`1358-1359` value=`5` children=`0`
+        InitListExpr type=`p:int|A5` line=`89` column=`18` offsets=`1363-1375` children=`4`
+          IntegerLiteral type=`p:int|` line=`89` column=`19` offsets=`1364-1365` value=`1` children=`0`
+          IntegerLiteral type=`p:int|` line=`89` column=`22` offsets=`1367-1368` value=`2` children=`0`
+          IntegerLiteral type=`p:int|` line=`89` column=`25` offsets=`1370-1371` value=`3` children=`0`
+          IntegerLiteral type=`p:int|` line=`89` column=`28` offsets=`1373-1374` value=`4` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`90` column=`5` offsets=`1381-1392` children=`2`
+      ArraySubscriptExpr type=`p:int|` line=`90` column=`5` offsets=`1381-1387` children=`2`
+        UnexposedExpr name=`arr` type=`p:int|P` line=`90` column=`5` offsets=`1381-1384` children=`1`
+          DeclRefExpr name=`arr` type=`p:int|A5` line=`90` column=`5` offsets=`1381-1384` children=`0`
+        IntegerLiteral type=`p:int|` line=`90` column=`9` offsets=`1385-1386` value=`4` children=`0`
+      IntegerLiteral type=`p:int|` line=`90` column=`14` offsets=`1390-1392` value=`10` children=`0`
+    DeclStmt line=`92` column=`5` offsets=`1399-1416` children=`1`
+      VarDecl name=`matrix` type=`p:int|A3,A4` line=`92` column=`5` offsets=`1399-1415` children=`2`
+        IntegerLiteral type=`p:int|` line=`92` column=`19` offsets=`1413-1414` value=`4` children=`0`
+        IntegerLiteral type=`p:int|` line=`92` column=`16` offsets=`1410-1411` value=`3` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`93` column=`5` offsets=`1421-1437` children=`2`
+      ArraySubscriptExpr type=`p:int|` line=`93` column=`5` offsets=`1421-1433` children=`2`
+        UnexposedExpr type=`p:int|P` line=`93` column=`5` offsets=`1421-1430` children=`1`
+          ArraySubscriptExpr type=`p:int|A4` line=`93` column=`5` offsets=`1421-1430` children=`2`
+            UnexposedExpr name=`matrix` type=`p:int|P,A4` line=`93` column=`5` offsets=`1421-1427` children=`1`
+              DeclRefExpr name=`matrix` type=`p:int|A3,A4` line=`93` column=`5` offsets=`1421-1427` children=`0`
+            IntegerLiteral type=`p:int|` line=`93` column=`12` offsets=`1428-1429` value=`1` children=`0`
+        IntegerLiteral type=`p:int|` line=`93` column=`15` offsets=`1431-1432` value=`2` children=`0`
+      IntegerLiteral type=`p:int|` line=`93` column=`20` offsets=`1436-1437` value=`7` children=`0`
+    DeclStmt line=`95` column=`5` offsets=`1444-1458` children=`1`
+      VarDecl name=`f` type=`p:float|` line=`95` column=`5` offsets=`1444-1457` children=`1`
+        UnexposedExpr type=`p:float|` line=`95` column=`15` offsets=`1454-1457` children=`1`
+          FloatingLiteral type=`p:double|` line=`95` column=`15` offsets=`1454-1457` value=`4.5` children=`0`
+    DeclStmt line=`96` column=`5` offsets=`1463-1479` children=`1`
+      VarDecl name=`fl` type=`p:float|` line=`96` column=`5` offsets=`1463-1478` children=`1`
+        FloatingLiteral type=`p:float|` line=`96` column=`16` offsets=`1474-1478` value=`4.5f` children=`0`
+    DeclStmt line=`97` column=`5` offsets=`1484-1500` children=`1`
+      VarDecl name=`db` type=`p:double|` line=`97` column=`5` offsets=`1484-1499` children=`1`
+        FloatingLiteral type=`p:double|` line=`97` column=`17` offsets=`1496-1499` value=`5.4` children=`0`
+    DeclStmt line=`99` column=`5` offsets=`1506-1526` children=`1`
+      VarDecl name=`s1` type=`p:char|A6` line=`99` column=`5` offsets=`1506-1525` children=`1`
+        StringLiteral name=`"hello"` type=`p:char|A6` line=`99` column=`17` offsets=`1518-1525` value=`"hello"` children=`0`
+    DeclStmt line=`100` column=`5` offsets=`1531-1550` children=`1`
+      VarDecl name=`s2` type=`p:char|P` line=`100` column=`5` offsets=`1531-1549` children=`1`
+        UnexposedExpr type=`p:char|P` line=`100` column=`16` offsets=`1542-1549` children=`1`
+          StringLiteral name=`"world"` type=`p:char|A6` line=`100` column=`16` offsets=`1542-1549` value=`"world"` children=`0`
+    DeclStmt line=`102` column=`5` offsets=`1583-1602` children=`1`
+      VarDecl name=`no_cast` type=`p:double|` line=`102` column=`5` offsets=`1583-1601` children=`1`
+        UnexposedExpr name=`a` type=`p:double|` line=`102` column=`22` offsets=`1600-1601` children=`1`
+          UnexposedExpr name=`a` type=`p:int|` line=`102` column=`22` offsets=`1600-1601` children=`1`
+            DeclRefExpr name=`a` type=`p:int|` line=`102` column=`22` offsets=`1600-1601` children=`0`
+    DeclStmt line=`103` column=`5` offsets=`1607-1632` children=`1`
+      VarDecl name=`cast` type=`p:double|` line=`103` column=`5` offsets=`1607-1631` children=`1`
+        CStyleCastExpr type=`p:double|` line=`103` column=`19` offsets=`1621-1631` children=`1`
+          UnexposedExpr name=`a` type=`p:int|` line=`103` column=`28` offsets=`1630-1631` children=`1`
+            DeclRefExpr name=`a` type=`p:int|` line=`103` column=`28` offsets=`1630-1631` children=`0`
+    DeclStmt line=`105` column=`5` offsets=`1638-1649` children=`1`
+      VarDecl name=`l` type=`p:long|` line=`105` column=`5` offsets=`1638-1648` children=`1`
+        UnexposedExpr type=`p:long|` line=`105` column=`14` offsets=`1647-1648` children=`1`
+          IntegerLiteral type=`p:int|` line=`105` column=`14` offsets=`1647-1648` value=`4` children=`0`
+    DeclStmt line=`106` column=`5` offsets=`1654-1667` children=`1`
+      VarDecl name=`lo` type=`p:long|` line=`106` column=`5` offsets=`1654-1666` children=`1`
+        IntegerLiteral type=`p:long|` line=`106` column=`15` offsets=`1664-1666` value=`4l` children=`0`
+    DeclStmt line=`107` column=`5` offsets=`1672-1684` children=`1`
+      VarDecl name=`s` type=`p:short|` line=`107` column=`5` offsets=`1672-1683` children=`1`
+        UnexposedExpr type=`p:short|` line=`107` column=`15` offsets=`1682-1683` children=`1`
+          IntegerLiteral type=`p:int|` line=`107` column=`15` offsets=`1682-1683` value=`3` children=`0`
+    DeclStmt line=`108` column=`5` offsets=`1689-1712` children=`1`
+      VarDecl name=`ui` type=`p:unsigned int|` line=`108` column=`5` offsets=`1689-1711` children=`1`
+        IntegerLiteral type=`p:unsigned int|` line=`108` column=`23` offsets=`1707-1711` value=`400u` children=`0`
+    DeclStmt line=`109` column=`5` offsets=`1717-1743` children=`1`
+      VarDecl name=`ul` type=`p:unsigned long|` line=`109` column=`5` offsets=`1717-1742` children=`1`
+        IntegerLiteral type=`p:unsigned long|` line=`109` column=`24` offsets=`1736-1742` value=`5000ul` children=`0`
+    DeclStmt line=`110` column=`5` offsets=`1748-1767` children=`1`
+      VarDecl name=`ll` type=`p:long long|` line=`110` column=`5` offsets=`1748-1766` children=`1`
+        IntegerLiteral type=`p:long long|` line=`110` column=`20` offsets=`1763-1766` value=`5ll` children=`0`
+    DeclStmt line=`111` column=`5` offsets=`1772-1795` children=`1`
+      VarDecl name=`ld` type=`p:long double|` line=`111` column=`5` offsets=`1772-1794` children=`1`
+        FloatingLiteral type=`p:long double|` line=`111` column=`22` offsets=`1789-1794` value=`10.5l` children=`0`
+    DeclStmt line=`113` column=`5` offsets=`1853-1869` children=`1`
+      VarDecl name=`e` type=`p:int|` line=`113` column=`5` offsets=`1853-1868` children=`1`
+        ParenExpr type=`p:int|` line=`113` column=`13` offsets=`1861-1868` children=`1`
+          BinaryOperator name=`=` type=`p:int|` line=`113` column=`14` offsets=`1862-1867` children=`2`
+            DeclRefExpr name=`i` type=`p:int|` line=`113` column=`14` offsets=`1862-1863` children=`0`
+            IntegerLiteral type=`p:int|` line=`113` column=`18` offsets=`1866-1867` value=`6` children=`0`
+    DeclStmt line=`114` column=`5` offsets=`1886-1900` children=`1`
+      VarDecl name=`o` type=`p:int|` line=`114` column=`5` offsets=`1886-1899` children=`1`
+        BinaryOperator name=`=` type=`p:int|` line=`114` column=`13` offsets=`1894-1899` children=`2`
+          DeclRefExpr name=`i` type=`p:int|` line=`114` column=`13` offsets=`1894-1895` children=`0`
+          IntegerLiteral type=`p:int|` line=`114` column=`17` offsets=`1898-1899` value=`5` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`115` column=`5` offsets=`1917-1932` children=`2`
+      DeclRefExpr name=`c` type=`p:int|` line=`115` column=`5` offsets=`1917-1918` children=`0`
+      BinaryOperator name=`=` type=`p:int|` line=`115` column=`9` offsets=`1921-1932` children=`2`
+        DeclRefExpr name=`i` type=`p:int|` line=`115` column=`9` offsets=`1921-1922` children=`0`
+        ParenExpr type=`p:int|` line=`115` column=`13` offsets=`1925-1932` children=`1`
+          BinaryOperator name=`+` type=`p:int|` line=`115` column=`14` offsets=`1926-1931` children=`2`
+            IntegerLiteral type=`p:int|` line=`115` column=`14` offsets=`1926-1927` value=`5` children=`0`
+            IntegerLiteral type=`p:int|` line=`115` column=`18` offsets=`1930-1931` value=`6` children=`0`
+    DeclStmt line=`117` column=`5` offsets=`1951-1974` children=`1`
+      VarDecl name=`cube` type=`p:int|A3,A2,A1` line=`117` column=`5` offsets=`1951-1973` children=`4`
+        IntegerLiteral type=`p:int|` line=`117` column=`20` offsets=`1966-1967` value=`1` children=`0`
+        IntegerLiteral type=`p:int|` line=`117` column=`17` offsets=`1963-1964` value=`2` children=`0`
+        IntegerLiteral type=`p:int|` line=`117` column=`14` offsets=`1960-1961` value=`3` children=`0`
+        InitListExpr type=`p:int|A3,A2,A1` line=`117` column=`25` offsets=`1971-1973` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`118` column=`5` offsets=`1979-1996` children=`2`
+      ArraySubscriptExpr type=`p:int|` line=`118` column=`5` offsets=`1979-1992` children=`2`
+        UnexposedExpr type=`p:int|P` line=`118` column=`5` offsets=`1979-1989` children=`1`
+          ArraySubscriptExpr type=`p:int|A1` line=`118` column=`5` offsets=`1979-1989` children=`2`
+            UnexposedExpr type=`p:int|P,A1` line=`118` column=`5` offsets=`1979-1986` children=`1`
+              ArraySubscriptExpr type=`p:int|A2,A1` line=`118` column=`5` offsets=`1979-1986` children=`2`
+                UnexposedExpr name=`cube` type=`p:int|P,A2,A1` line=`118` column=`5` offsets=`1979-1983` children=`1`
+                  DeclRefExpr name=`cube` type=`p:int|A3,A2,A1` line=`118` column=`5` offsets=`1979-1983` children=`0`
+                IntegerLiteral type=`p:int|` line=`118` column=`10` offsets=`1984-1985` value=`0` children=`0`
+            IntegerLiteral type=`p:int|` line=`118` column=`13` offsets=`1987-1988` value=`0` children=`0`
+        IntegerLiteral type=`p:int|` line=`118` column=`16` offsets=`1990-1991` value=`0` children=`0`
+      IntegerLiteral type=`p:int|` line=`118` column=`21` offsets=`1995-1996` value=`1` children=`0`
+    DeclStmt line=`120` column=`5` offsets=`2003-2021` children=`1`
+      VarDecl name=`fp` type=`p:int|` line=`120` column=`5` offsets=`2003-2020` children=`1`
+        UnaryOperator op=`-` pos=`pre` type=`p:int|` line=`120` column=`14` offsets=`2012-2020` children=`1`
+          ParenExpr type=`p:int|` line=`120` column=`15` offsets=`2013-2020` children=`1`
+            BinaryOperator name=`-` type=`p:int|` line=`120` column=`16` offsets=`2014-2019` children=`2`
+              IntegerLiteral type=`p:int|` line=`120` column=`16` offsets=`2014-2015` value=`4` children=`0`
+              IntegerLiteral type=`p:int|` line=`120` column=`20` offsets=`2018-2019` value=`5` children=`0`
+    DeclStmt line=`121` column=`5` offsets=`2026-2048` children=`1`
+      VarDecl name=`fe` type=`p:int|` line=`121` column=`5` offsets=`2026-2047` children=`1`
+        BinaryOperator name=`*` type=`p:int|` line=`121` column=`14` offsets=`2035-2047` children=`2`
+          UnaryOperator op=`-` pos=`pre` type=`p:int|` line=`121` column=`14` offsets=`2035-2043` children=`1`
+            ParenExpr type=`p:int|` line=`121` column=`15` offsets=`2036-2043` children=`1`
+              BinaryOperator name=`-` type=`p:int|` line=`121` column=`16` offsets=`2037-2042` children=`2`
+                IntegerLiteral type=`p:int|` line=`121` column=`16` offsets=`2037-2038` value=`3` children=`0`
+                IntegerLiteral type=`p:int|` line=`121` column=`20` offsets=`2041-2042` value=`8` children=`0`
+          IntegerLiteral type=`p:int|` line=`121` column=`25` offsets=`2046-2047` value=`7` children=`0`
+    BinaryOperator name=`=` type=`p:int|` line=`123` column=`5` offsets=`2054-2061` children=`2`
+      ParenExpr type=`p:int|` line=`123` column=`5` offsets=`2054-2057` children=`1`
+        DeclRefExpr name=`c` type=`p:int|` line=`123` column=`6` offsets=`2055-2056` children=`0`
+      IntegerLiteral type=`p:int|` line=`123` column=`11` offsets=`2060-2061` value=`5` children=`0`
+    CompoundAssignOperator name=`+=` type=`p:short|` line=`125` column=`5` offsets=`2068-2074` children=`2`
+      DeclRefExpr name=`s` type=`p:short|` line=`125` column=`5` offsets=`2068-2069` children=`0`
+      IntegerLiteral type=`p:int|` line=`125` column=`10` offsets=`2073-2074` value=`6` children=`0`
+    CStyleCastExpr type=`p:void|` line=`126` column=`5` offsets=`2080-2089` children=`1`
+      UnexposedExpr name=`s2` type=`p:char|P` line=`126` column=`12` offsets=`2087-2089` children=`1`
+        DeclRefExpr name=`s2` type=`p:char|P` line=`126` column=`12` offsets=`2087-2089` children=`0`
+    ReturnStmt line=`128` column=`5` offsets=`2096-2104` children=`1`
+      IntegerLiteral type=`p:int|` line=`128` column=`12` offsets=`2103-2104` value=`0` children=`0`

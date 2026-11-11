@@ -9,6 +9,13 @@ int main(void) {
     // printf("aaa %d %d %d %s", 5,5,5,"aaa");
 
     for (int i = 0; i < total; i++) {
+        if (i == 8) {
+            continue;
+        }
+        if (i == 1) {
+            break;
+        }
+
         i = i;
         total++;
         j <<= 4;
@@ -22,7 +29,7 @@ int main(void) {
         total += i;
 
 
-    for (int y = 5, b = 0, i = 2; i < total; i+='f', j++) { // this is newly declared b, it is different from b declared above
+    for (int y = 5, b = 0; i < total; i+='f', j++) { // this is newly declared b, it is different from b declared above
         if (i % 5 == 0) {
             y *= 5;
             continue;

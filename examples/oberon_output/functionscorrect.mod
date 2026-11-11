@@ -1,25 +1,27 @@
 MODULE functionscorrect;
+TYPE
+    array = POINTER TO ARRAY OF LONGINT;
 VAR
-    a : INTEGER;
-    b : INTEGER;
-    c : INTEGER;
-    d : INTEGER;
+    a : LONGINT;
+    b : LONGINT;
+    c : LONGINT;
+    d : LONGINT;
     e : CHAR;
-    f : INTEGER;
-    g : INTEGER;
+    f : LONGREAL;
+    g : LONGREAL;
     h : CHAR;
-    i : INTEGER;
-    j : ARRAY 3 OF INTEGER;
+    i : LONGINT;
+    j : ARRAY 3 OF LONGINT;
 
-PROCEDURE add(a : INTEGER; b : INTEGER) : INTEGER;
+PROCEDURE add(a : LONGINT; b : LONGINT) : LONGREAL;
 VAR
-    c : INTEGER;
+    c : LONGINT;
 BEGIN
     c := a + b;
     RETURN c
 END add;
 
-PROCEDURE square(x : INTEGER) : INTEGER;
+PROCEDURE square(x : LONGINT) : LONGINT;
 BEGIN
     IF x = 0 THEN
         RETURN x;
@@ -28,10 +30,10 @@ BEGIN
     RETURN x * x;
 END square;
 
-PROCEDURE doSth(a : CHAR; b : INTEGER);
+PROCEDURE doSth(a : CHAR; b : LONGINT);
 VAR
-    g : INTEGER;
-    l : INTEGER;
+    g : LONGINT;
+    l : LONGINT;
     v : CHAR;
 BEGIN
     IF b = 5 THEN
@@ -53,8 +55,8 @@ BEGIN
     END;
 
     (*
-        CHAR -> INTEGER => ORD: ordinal number  of character
-        INTEGER -> CHAR => CHR: character with ordinal number
+        CHAR -> LONGINT => ORD: ordinal number  of character
+        LONGINT -> CHAR => CHR: character with ordinal number
     *)
     v := CHR(ORD(a) + 5);
 

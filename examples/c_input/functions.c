@@ -1,11 +1,11 @@
-int square(int x) {
+double square(int x) {
     if (x == 0) {
         return x;
     }
     return x * x;
 }
 
-void doSth(char a, int b) {
+void do_sth(char a, int b) {
     char g = b == 5 ? 7 : 6;
     // int h = square(4) ? 4 : 1;
     int l = a ? 7 : 6;
@@ -29,8 +29,8 @@ int main(void) {
     char h = square(9);
     int i = 't';
 
-    doSth('a', 5);
-    doSth(48, square(2));
+    do_sth('a', 5);
+    do_sth(48, square(2));
 
     h = square(9);
 

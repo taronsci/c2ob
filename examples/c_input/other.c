@@ -1,3 +1,5 @@
+typedef int Number;
+
 struct Item1 {
     int value;
 };
@@ -36,7 +38,7 @@ struct Container4 {
 };
 
 int foo4(struct Container4 *container, int index) {
-    return *(container->items[index])->value;
+    return *(container->items[index])->value; // -> has higher precedence than *
     // return *(*(container->items[index])).value;
 }
 
@@ -52,13 +54,6 @@ int main(void) {
     container.items = items;
 
     int result = foo1(&container, 1);
-
-    int x[4] = {0};
-    int *j;
-    int *p = &x[0];
-    *p = 10;
-    *j = *(p+2);
-    *(p+2) = 5;
 
     return 0;
 }

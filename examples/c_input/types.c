@@ -3,8 +3,8 @@ typedef int (*Callback)(int);
 
 enum Color {
     RED,
-    GREEN = 5,
-    BLUE
+    GREEN,
+    BLUE = 10
 };
 
 struct Point {

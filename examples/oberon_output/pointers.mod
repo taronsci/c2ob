@@ -3,50 +3,81 @@ MODULE pointers;
 CONST
     answer = 42; (* static? *)
 VAR
-    counter : INTEGER; (* volatile? *)
-    global : INTEGER;
-    tmp : INTEGER;
+    counter : LONGINT; (* volatile? *)
+    global : LONGINT;
 
 PROCEDURE basicPointers();
+TYPE
+    IntType = ARRAY 1 OF LONGINT;
+    P = POINTER TO IntType; (* need NEW for this to work *)
+    C = POINTER TO IntType;
+    M = POINTER TO IntType;
 VAR
-    x : INTEGER;
-    p : SYSTEM.ADDRESS; (* integer sized address value *)
-    c : SYSTEM.PTR; (*  pointer type used to point to memory *)
-    m : SYSTEM.PTR;
-    tmp : INTEGER;
+    x : IntType;
+    p : P; (* SYSTEM.ADDRESS; (* integer sized address value *) *)
+    c : C; (* SYSTEM.PTR; (* pointer type used to point to memory *) *)
+    m : M; (* SYSTEM.PTR; *)
+    a : LONGINT;
+    tmp : LONGINT;
 BEGIN
-    x := 42;
-    p := SYSTEM.ADR(x);
-    c := SYSTEM.VAL(SYSTEM.PTR, x + 1); (* casting *)
-    m := SYSTEM.VAL(SYSTEM.PTR, -x);
+    NEW(p);
+    NEW(c);
+    NEW(m);
+
+    x[0] := 42;
+    Out.String("assigning to p"); Out.Ln;
+    p^ := x; (* SYSTEM.ADR(x);*)
+    Out.String("finished assigning to p"); Out.Ln;
+
+    (* c := SYSTEM.VAL(C, x[0] + 1); *)
+    a := SHORT(x[0] + 1);
+    SYSTEM.GET(SYSTEM.ADR(a), c);
+
+    a := SHORT(-x[0]); (* m^ := -x[0]; *)
+    SYSTEM.GET(SYSTEM.ADR(a), m);
 
     (* printf("%d\n", *p); *)
-    SYSTEM.GET(p, tmp); (* tmp = *(int *\)p; *)
-    Out.Int(tmp, 0); Out.Ln;
+    Out.Int(p[0], 0); Out.Ln;
+    (*
+        SYSTEM.GET(p, tmp); (* tmp = *(int *\)p; *)
+        Out.Int(tmp, 0); Out.Ln;
+    *)
 
-    (* printf("%p\n", p); *)
-    Out.String("0x"); Out.Hex(p, 0); Out.Ln;
+    (*
+        How to get address of p? SYSTEM.ADR?
+        (* printf("%p\n", p); *)
+        Out.String("0x"); Out.Hex(p, 0); Out.Ln;
+    *)
 
-    (* printf("%d\n", p); *)
-    Out.Int(p, 0); Out.Ln; (* undefined in C *)
+    (*
+        (* printf("%d\n", p); *)
+        Out.Int(p, 0); Out.Ln; (* undefined in C *)
+    *)
 
     (* printf("%p\n", c); *)
     Out.String("0x");
     Out.Hex(SYSTEM.VAL(LONGINT, c), 0);
     Out.Ln;
 
+    Out.String("here1");     Out.Ln;
     (* printf("%d\n", *c); *)
-    SYSTEM.GET(c, tmp);
-    Out.Int(tmp, 0); Out.Ln;
+    (* SYSTEM.GET(c, tmp); *)
+    Out.String("here0");     Out.Ln;
+    Out.Int(p[0], 0); Out.Ln;
+    Out.String("here2");     Out.Ln;
 
-    SYSTEM.PUT(p, 100);
+    (*SYSTEM.PUT(p, 100); *)
+    p[0] := 100;
 END basicPointers;
 
 PROCEDURE pointerArithmetic();
+CONST
+    intSize = SIZE(INTEGER);
 VAR
     arr : ARRAY 5 OF INTEGER;
     p : SYSTEM.ADDRESS;
     tmp : INTEGER;
+    g: INTEGER;
 BEGIN
     arr[0] := 1;
     arr[1] := 2;
@@ -57,8 +88,11 @@ BEGIN
 
     p := p + 2; (* p++ *)
 
-    SYSTEM.PUT(p + 4, 99);
+    SYSTEM.PUT(p + 2 * intSize, 99);
     SYSTEM.PUT(p, 98);
+
+    SYSTEM.GET(p + 4 * intSize, tmp);
+    g := tmp;
 
     SYSTEM.GET(p + 4, tmp);
     Out.Int(tmp, 0); Out.Ln;
@@ -169,11 +203,34 @@ END pointerComparison;
 
 
 PROCEDURE pointerAliasing(a, b : SYSTEM.ADDRESS);
+CONST
+    intSize = SIZE(LONGINT);
+VAR
+    tmp: LONGINT;
 BEGIN
+    (* *a = *b *)
+    SYSTEM.GET(b, tmp);
+    SYSTEM.PUT(a, tmp);
+
+    (* *a = *(b + 5) *)
+    SYSTEM.GET(b + 5 * intSize, tmp);
+    SYSTEM.PUT(a, tmp);
+
     SYSTEM.PUT(a, 10); (* what if a was a double *)
     SYSTEM.PUT(b, 20);
 END pointerAliasing;
 
+PROCEDURE pointerAliasingNice(VAR a, b : LONGINT);
 BEGIN
-    pointerAliasing();
+    a := b;
+    a := 10;
+    b := 20;
+END pointerAliasingNice;
+
+BEGIN
+    counter := 0;
+    global := 10;
+
+    pointerAliasingNice(counter, global);
+    basicPointers();
 END pointers.

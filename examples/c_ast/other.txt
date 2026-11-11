@@ -1,19 +1,20 @@
+TypedefDecl name=`Number` underlying=`int` type=`Number` children=`0`
 StructDecl name=`Item1` type=`struct Item1` children=`1`
   FieldDecl name=`value` type=`int` children=`0`
 StructDecl name=`Container1` type=`struct Container1` children=`1`
   FieldDecl name=`items` type=`struct Item1 *` children=`1`
     TypeRef name=`struct Item1` type=`struct Item1` children=`0`
-FunctionDecl name=`foo1` return=`int` args=`[struct Container1 *,int]` children=`3`
+FunctionDecl name=`foo1` return=`int` args_count=`2` args=`[struct Container1 *,int]` type=`int (struct Container1 *, int)` children=`3`
   ParmDecl name=`container` type=`struct Container1 *` children=`1`
     TypeRef name=`struct Container1` type=`struct Container1` children=`0`
   ParmDecl name=`index` type=`int` children=`0`
   CompoundStmt children=`1`
     ReturnStmt children=`1`
       UnexposedExpr name=`value` type=`int` children=`1`
-        MemberRefExpr name=`value` offsets=`146-175` children=`1`
-          ArraySubscriptExpr offsets=`146-169` children=`2`
+        MemberRefExpr name=`value` type=`int` children=`1`
+          ArraySubscriptExpr type=`struct Item1` children=`2`
             UnexposedExpr name=`items` type=`struct Item1 *` children=`1`
-              MemberRefExpr name=`items` offsets=`146-162` children=`1`
+              MemberRefExpr name=`items` type=`struct Item1 *` children=`1`
                 UnexposedExpr name=`container` type=`struct Container1 *` children=`1`
                   DeclRefExpr name=`container` type=`struct Container1 *` children=`0`
             UnexposedExpr name=`index` type=`int` children=`1`
@@ -23,19 +24,19 @@ StructDecl name=`Item2` type=`struct Item2` children=`1`
 StructDecl name=`Container2` type=`struct Container2` children=`1`
   FieldDecl name=`items` type=`struct Item2 *` children=`1`
     TypeRef name=`struct Item2` type=`struct Item2` children=`0`
-FunctionDecl name=`foo2` return=`int` args=`[struct Container2 *,int]` children=`3`
+FunctionDecl name=`foo2` return=`int` args_count=`2` args=`[struct Container2 *,int]` type=`int (struct Container2 *, int)` children=`3`
   ParmDecl name=`container` type=`struct Container2 *` children=`1`
     TypeRef name=`struct Container2` type=`struct Container2` children=`0`
   ParmDecl name=`index` type=`int` children=`0`
   CompoundStmt children=`1`
     ReturnStmt children=`1`
       UnexposedExpr type=`int` children=`1`
-        UnaryOperator op=`*` pos=`pre` children=`1`
+        UnaryOperator op=`*` pos=`pre` type=`int` children=`1`
           UnexposedExpr name=`value` type=`int *` children=`1`
-            MemberRefExpr name=`value` offsets=`328-357` children=`1`
-              ArraySubscriptExpr offsets=`328-351` children=`2`
+            MemberRefExpr name=`value` type=`int *` children=`1`
+              ArraySubscriptExpr type=`struct Item2` children=`2`
                 UnexposedExpr name=`items` type=`struct Item2 *` children=`1`
-                  MemberRefExpr name=`items` offsets=`328-344` children=`1`
+                  MemberRefExpr name=`items` type=`struct Item2 *` children=`1`
                     UnexposedExpr name=`container` type=`struct Container2 *` children=`1`
                       DeclRefExpr name=`container` type=`struct Container2 *` children=`0`
                 UnexposedExpr name=`index` type=`int` children=`1`
@@ -43,18 +44,18 @@ FunctionDecl name=`foo2` return=`int` args=`[struct Container2 *,int]` children=
 StructDecl name=`Container3` type=`struct Container3` children=`1`
   FieldDecl name=`items` type=`struct Item1 **` children=`1`
     TypeRef name=`struct Item1` type=`struct Item1` children=`0`
-FunctionDecl name=`foo3` return=`int` args=`[struct Container3 *,int]` children=`3`
+FunctionDecl name=`foo3` return=`int` args_count=`2` args=`[struct Container3 *,int]` type=`int (struct Container3 *, int)` children=`3`
   ParmDecl name=`container` type=`struct Container3 *` children=`1`
     TypeRef name=`struct Container3` type=`struct Container3` children=`0`
   ParmDecl name=`index` type=`int` children=`0`
   CompoundStmt children=`1`
     ReturnStmt children=`1`
       UnexposedExpr name=`value` type=`int` children=`1`
-        MemberRefExpr name=`value` offsets=`475-505` children=`1`
+        MemberRefExpr name=`value` type=`int` children=`1`
           UnexposedExpr type=`struct Item1 *` children=`1`
-            ArraySubscriptExpr offsets=`475-498` children=`2`
+            ArraySubscriptExpr type=`struct Item1 *` children=`2`
               UnexposedExpr name=`items` type=`struct Item1 **` children=`1`
-                MemberRefExpr name=`items` offsets=`475-491` children=`1`
+                MemberRefExpr name=`items` type=`struct Item1 **` children=`1`
                   UnexposedExpr name=`container` type=`struct Container3 *` children=`1`
                     DeclRefExpr name=`container` type=`struct Container3 *` children=`0`
               UnexposedExpr name=`index` type=`int` children=`1`
@@ -62,48 +63,48 @@ FunctionDecl name=`foo3` return=`int` args=`[struct Container3 *,int]` children=
 StructDecl name=`Container4` type=`struct Container4` children=`1`
   FieldDecl name=`items` type=`struct Item2 **` children=`1`
     TypeRef name=`struct Item2` type=`struct Item2` children=`0`
-FunctionDecl name=`foo4` return=`int` args=`[struct Container4 *,int]` children=`3`
+FunctionDecl name=`foo4` return=`int` args_count=`2` args=`[struct Container4 *,int]` type=`int (struct Container4 *, int)` children=`3`
   ParmDecl name=`container` type=`struct Container4 *` children=`1`
     TypeRef name=`struct Container4` type=`struct Container4` children=`0`
   ParmDecl name=`index` type=`int` children=`0`
   CompoundStmt children=`1`
     ReturnStmt children=`1`
       UnexposedExpr type=`int` children=`1`
-        UnaryOperator op=`*` pos=`pre` children=`1`
+        UnaryOperator op=`*` pos=`pre` type=`int` children=`1`
           UnexposedExpr name=`value` type=`int *` children=`1`
-            MemberRefExpr name=`value` offsets=`672-704` children=`1`
+            MemberRefExpr name=`value` type=`int *` children=`1`
               UnexposedExpr type=`struct Item2 *` children=`1`
                 ParenExpr type=`struct Item2 *` children=`1`
-                  ArraySubscriptExpr offsets=`673-696` children=`2`
+                  ArraySubscriptExpr type=`struct Item2 *` children=`2`
                     UnexposedExpr name=`items` type=`struct Item2 **` children=`1`
-                      MemberRefExpr name=`items` offsets=`673-689` children=`1`
+                      MemberRefExpr name=`items` type=`struct Item2 **` children=`1`
                         UnexposedExpr name=`container` type=`struct Container4 *` children=`1`
                           DeclRefExpr name=`container` type=`struct Container4 *` children=`0`
                     UnexposedExpr name=`index` type=`int` children=`1`
                       DeclRefExpr name=`index` type=`int` children=`0`
-FunctionDecl name=`main` return=`int` args=`[]` children=`1`
-  CompoundStmt children=`14`
+FunctionDecl name=`main` return=`int` args_count=`0` args=`[]` type=`int (void)` children=`1`
+  CompoundStmt children=`8`
     DeclStmt children=`1`
       VarDecl name=`items` type=`struct Item1[3]` children=`2`
         TypeRef name=`struct Item1` type=`struct Item1` children=`0`
         IntegerLiteral type=`int` value=`3` children=`0`
-    BinaryOperator name=`=` offsets=`858-877` children=`2`
-      MemberRefExpr name=`value` offsets=`858-872` children=`1`
-        ArraySubscriptExpr offsets=`858-866` children=`2`
+    BinaryOperator name=`=` type=`int` children=`2`
+      MemberRefExpr name=`value` type=`int` children=`1`
+        ArraySubscriptExpr type=`struct Item1` children=`2`
           UnexposedExpr name=`items` type=`struct Item1 *` children=`1`
             DeclRefExpr name=`items` type=`struct Item1[3]` children=`0`
           IntegerLiteral type=`int` value=`0` children=`0`
       IntegerLiteral type=`int` value=`10` children=`0`
-    BinaryOperator name=`=` offsets=`883-902` children=`2`
-      MemberRefExpr name=`value` offsets=`883-897` children=`1`
-        ArraySubscriptExpr offsets=`883-891` children=`2`
+    BinaryOperator name=`=` type=`int` children=`2`
+      MemberRefExpr name=`value` type=`int` children=`1`
+        ArraySubscriptExpr type=`struct Item1` children=`2`
           UnexposedExpr name=`items` type=`struct Item1 *` children=`1`
             DeclRefExpr name=`items` type=`struct Item1[3]` children=`0`
           IntegerLiteral type=`int` value=`1` children=`0`
       IntegerLiteral type=`int` value=`20` children=`0`
-    BinaryOperator name=`=` offsets=`908-927` children=`2`
-      MemberRefExpr name=`value` offsets=`908-922` children=`1`
-        ArraySubscriptExpr offsets=`908-916` children=`2`
+    BinaryOperator name=`=` type=`int` children=`2`
+      MemberRefExpr name=`value` type=`int` children=`1`
+        ArraySubscriptExpr type=`struct Item1` children=`2`
           UnexposedExpr name=`items` type=`struct Item1 *` children=`1`
             DeclRefExpr name=`items` type=`struct Item1[3]` children=`0`
           IntegerLiteral type=`int` value=`2` children=`0`
@@ -111,8 +112,8 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
     DeclStmt children=`1`
       VarDecl name=`container` type=`struct Container1` children=`1`
         TypeRef name=`struct Container1` type=`struct Container1` children=`0`
-    BinaryOperator name=`=` offsets=`967-990` children=`2`
-      MemberRefExpr name=`items` offsets=`967-982` children=`1`
+    BinaryOperator name=`=` type=`struct Item1 *` children=`2`
+      MemberRefExpr name=`items` type=`struct Item1 *` children=`1`
         DeclRefExpr name=`container` type=`struct Container1` children=`0`
       UnexposedExpr name=`items` type=`struct Item1 *` children=`1`
         DeclRefExpr name=`items` type=`struct Item1[3]` children=`0`
@@ -121,46 +122,8 @@ FunctionDecl name=`main` return=`int` args=`[]` children=`1`
         CallExpr name=`foo1` type=`int` children=`3`
           UnexposedExpr name=`foo1` type=`int (*)(struct Container1 *, int)` children=`1`
             DeclRefExpr name=`foo1` type=`int (struct Container1 *, int)` children=`0`
-          UnaryOperator op=`&` pos=`pre` children=`1`
+          UnaryOperator op=`&` pos=`pre` type=`struct Container1 *` children=`1`
             DeclRefExpr name=`container` type=`struct Container1` children=`0`
           IntegerLiteral type=`int` value=`1` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`x` type=`int[4]` children=`2`
-        IntegerLiteral type=`int` value=`4` children=`0`
-        InitListExpr type=`int[4]` children=`1`
-          IntegerLiteral type=`int` value=`0` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`j` type=`int *` children=`0`
-    DeclStmt children=`1`
-      VarDecl name=`p` type=`int *` children=`1`
-        UnaryOperator op=`&` pos=`pre` children=`1`
-          ArraySubscriptExpr offsets=`1078-1082` children=`2`
-            UnexposedExpr name=`x` type=`int *` children=`1`
-              DeclRefExpr name=`x` type=`int[4]` children=`0`
-            IntegerLiteral type=`int` value=`0` children=`0`
-    BinaryOperator name=`=` offsets=`1088-1095` children=`2`
-      UnaryOperator op=`*` pos=`pre` children=`1`
-        UnexposedExpr name=`p` type=`int *` children=`1`
-          DeclRefExpr name=`p` type=`int *` children=`0`
-      IntegerLiteral type=`int` value=`10` children=`0`
-    BinaryOperator name=`=` offsets=`1101-1112` children=`2`
-      UnaryOperator op=`*` pos=`pre` children=`1`
-        UnexposedExpr name=`j` type=`int *` children=`1`
-          DeclRefExpr name=`j` type=`int *` children=`0`
-      UnexposedExpr type=`int` children=`1`
-        UnaryOperator op=`*` pos=`pre` children=`1`
-          ParenExpr type=`int *` children=`1`
-            BinaryOperator name=`+` offsets=`1108-1111` children=`2`
-              UnexposedExpr name=`p` type=`int *` children=`1`
-                DeclRefExpr name=`p` type=`int *` children=`0`
-              IntegerLiteral type=`int` value=`2` children=`0`
-    BinaryOperator name=`=` offsets=`1118-1128` children=`2`
-      UnaryOperator op=`*` pos=`pre` children=`1`
-        ParenExpr type=`int *` children=`1`
-          BinaryOperator name=`+` offsets=`1120-1123` children=`2`
-            UnexposedExpr name=`p` type=`int *` children=`1`
-              DeclRefExpr name=`p` type=`int *` children=`0`
-            IntegerLiteral type=`int` value=`2` children=`0`
-      IntegerLiteral type=`int` value=`5` children=`0`
     ReturnStmt children=`1`
       IntegerLiteral type=`int` value=`0` children=`0`

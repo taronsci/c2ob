@@ -1,0 +1,64 @@
+FunctionDecl name=`main` return=`int` args_count=`0` args=`[]` type=`int (void)` children=`1`
+  CompoundStmt children=`6`
+    DeclStmt children=`1`
+      VarDecl name=`i` type=`int` children=`0`
+    DeclStmt children=`1`
+      VarDecl name=`b` type=`int` children=`1`
+        IntegerLiteral type=`int` value=`0` children=`0`
+    WhileStmt children=`2`
+      BinaryOperator name=`<` type=`int` children=`2`
+        UnexposedExpr name=`b` type=`int` children=`1`
+          DeclRefExpr name=`b` type=`int` children=`0`
+        IntegerLiteral type=`int` value=`5` children=`0`
+      CompoundStmt children=`3`
+        IfStmt children=`3`
+          BinaryOperator name=`==` type=`int` children=`2`
+            BinaryOperator name=`%` type=`int` children=`2`
+              UnexposedExpr name=`b` type=`int` children=`1`
+                DeclRefExpr name=`b` type=`int` children=`0`
+              IntegerLiteral type=`int` value=`5` children=`0`
+            IntegerLiteral type=`int` value=`0` children=`0`
+          CompoundStmt children=`1`
+            ContinueStmt children=`0`
+          IfStmt children=`3`
+            BinaryOperator name=`||` type=`int` children=`2`
+              BinaryOperator name=`==` type=`int` children=`2`
+                UnexposedExpr name=`b` type=`int` children=`1`
+                  DeclRefExpr name=`b` type=`int` children=`0`
+                IntegerLiteral type=`int` value=`9` children=`0`
+              BinaryOperator name=`==` type=`int` children=`2`
+                BinaryOperator name=`%` type=`int` children=`2`
+                  UnexposedExpr name=`b` type=`int` children=`1`
+                    DeclRefExpr name=`b` type=`int` children=`0`
+                  IntegerLiteral type=`int` value=`2` children=`0`
+                IntegerLiteral type=`int` value=`0` children=`0`
+            CompoundStmt children=`1`
+              BreakStmt children=`0`
+            CompoundAssignOperator name=`+=` type=`int` children=`2`
+              DeclRefExpr name=`b` type=`int` children=`0`
+              IntegerLiteral type=`int` value=`2` children=`0`
+        UnaryOperator op=`++` pos=`post` type=`int` children=`1`
+          DeclRefExpr name=`i` type=`int` children=`0`
+        CompoundAssignOperator name=`+=` type=`int` children=`2`
+          DeclRefExpr name=`b` type=`int` children=`0`
+          IntegerLiteral type=`int` value=`1` children=`0`
+    DoStmt children=`2`
+      UnaryOperator op=`++` pos=`post` type=`int` children=`1`
+        DeclRefExpr name=`i` type=`int` children=`0`
+      BinaryOperator name=`<` type=`int` children=`2`
+        UnexposedExpr name=`i` type=`int` children=`1`
+          DeclRefExpr name=`i` type=`int` children=`0`
+        IntegerLiteral type=`int` value=`10` children=`0`
+    DoStmt children=`2`
+      CompoundStmt children=`2`
+        UnaryOperator op=`++` pos=`post` type=`int` children=`1`
+          DeclRefExpr name=`i` type=`int` children=`0`
+        CompoundAssignOperator name=`+=` type=`int` children=`2`
+          DeclRefExpr name=`b` type=`int` children=`0`
+          IntegerLiteral type=`int` value=`1` children=`0`
+      BinaryOperator name=`<` type=`int` children=`2`
+        UnexposedExpr name=`b` type=`int` children=`1`
+          DeclRefExpr name=`b` type=`int` children=`0`
+        IntegerLiteral type=`int` value=`10` children=`0`
+    ReturnStmt children=`1`
+      IntegerLiteral type=`int` value=`0` children=`0`
