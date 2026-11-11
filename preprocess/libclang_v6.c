@@ -484,17 +484,19 @@ enum CXChildVisitResult visitor(CXCursor cursor,
 
             clang_disposeString(argTypeName);
         }
-    */
 
         if (numArgs > 0){
             printf("`");
         }
+    */
         // printf("`");
 
         // clang_disposeString(resultTypeName);
 
     } else if (cursorKind == CXCursor_UnaryOperator) {
         printUnaryOperator(data->tu, cursor);
+    } else if (cursorKind == CXCursor_UnaryExpr) {
+        // not exposed
     } else if (cursorKind == CXCursor_TypedefDecl) {
         CXType underlyingType = clang_getTypedefDeclUnderlyingType(cursor);
         // CXString underlyingTypeName =
