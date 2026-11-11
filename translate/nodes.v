@@ -441,3 +441,7 @@ pub fn (type Type) is_double() bool {
 pub fn (type Type) is_struct_pointer() bool {
 	return type.category == Category.struct && type.is_pointer()
 }
+
+pub fn (type Type) is_primitive_pointer() bool {
+	return type.category == Category.primitive && type.is_pointer()
+}
