@@ -9,7 +9,8 @@ import os
 import io
 import generator
 
-const file_name = '../examples/c_ast/arrays.txt'
+pub const ast_file_name = '../examples/c_ast/pointsto.txt'
+pub const source_file_name = '../examples/c_input/pointsto.c'
 
 fn main() {
 	// if os.args.len < 2 {
@@ -19,8 +20,8 @@ fn main() {
 
 	// file_name := os.args[1]
 	// file_name := '../examples/c_ast/other.txt'
-	mut file := os.open(file_name) or {
-		eprintln('Failed to open file "${file_name}": ${err}')
+	mut file := os.open(ast_file_name) or {
+		eprintln('Failed to open file "${ast_file_name}": ${err}')
 		return
 	}
 	defer {
@@ -29,7 +30,7 @@ fn main() {
 
 	mut reader := io.new_buffered_reader(reader: file)
 	begin(mut reader) or {
-		println('error: ${err}')
+		println('error: ${err.msg()}')
 		println('end of file')
 		return
 	}
@@ -66,23 +67,18 @@ fn begin(mut reader io.BufferedReader) ! {
 			mut message := ''
 			match err {
         		NotImplementedError {
-          			message = err.declaration
-            		eprintln('NotImplementedError: ${message}')
+            		eprintln('NotImplementedError: ${err}')
           		}
             	RefactorError {
-          			message = err.declaration
-           			eprintln('RefactorError: ${message}')
+           			eprintln('RefactorError: ${err}')
             	}
             	else {
-             		message = err.msg()
-             		eprintln('Unexpected error: ${message}')
+             		eprintln('Unexpected error: ${err}')
              	}
     		}
-      		[oberon_nodes.FullOberonNode {
-        		comment: message
-        	}]
+      		return
 		}
-		println('Oberon nodes are: ${oberon_ir_nodes}')
+		// println('Oberon nodes are: ${oberon_ir_nodes}')
 
 		for node in oberon_ir_nodes {
 			line := generator.generate(node)

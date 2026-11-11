@@ -107,6 +107,7 @@ pub mut:
     right ?&BinaryExpression
     value ?Expression
     type Type
+   	cast CastType // idk
 }
 
 // corresponds to nodes.FuncCall
@@ -147,7 +148,7 @@ pub struct UnaryExpression { // how to do & -> System adr...
 pub:
 	expression Expression
 	type UnaryOperator // cast can be inferred from type? maybe in some cases
-	// cast?
+	cast CastType // idk
 }
 
 // from here

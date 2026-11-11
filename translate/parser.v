@@ -84,9 +84,12 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 			ans = handle_return_stmt(mut reader)!
 		}
 		.c_style_cast_expr { // this should become a comment. Maybe i could have a separate comment node
-			file_name := '../examples/c_input/malloc.c' // const is global for all modules
-			ans = scanner.read_from_file(node, file_name, mut reader)!
+			ans = scanner.read_from_file(node, mut reader)!
 			scanner.skip_node(node, mut reader)!
+		}
+		.unexposed_expr { // add eg. *test++;
+			next_node := scanner.get_next(mut reader)!
+			ans = handle_node(next_node, mut reader)!
 		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
@@ -634,8 +637,7 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 	assert node.attributes['op'] == '*', 'lhs unary op is not dereference'
 
-	mut deref_level := u8(0)
-	deref_level += 1
+	mut deref_level := u8(1)
 
 	mut lhs := nodes.LHS{}
 
@@ -671,11 +673,7 @@ fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			lhs = handle_expr_lhs(next_node, mut reader)!
 		}
 		else {
-			type, _ := parse_type(next_node.attributes['type'], 0)
-			lhs = nodes.LHS {
-				base: next_node.attributes['name']
-				type: type
-			}
+			lhs = handle_expr_lhs(next_node, mut reader)!
 		}
 	}
 
@@ -851,8 +849,7 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 		}
 		.unexposed_expr {
 			if node.get_child_count() == 0 {
-				file_name := '../examples/c_input/malloc.c'
-				expr := scanner.read_from_file(node, file_name, mut reader)!
+				expr := scanner.read_from_file(node, mut reader)!
 				return error('Unexposed expression, cannot proceed: ${expr}')
 			} else {
 				next_node := scanner.get_next(mut reader)!
@@ -894,7 +891,7 @@ fn handle_expr_rhs(node nodes.Node, mut reader io.BufferedReader) !nodes.RHS {
 }
 
 fn handle_unary_expr(node nodes.Node, mut reader io.BufferedReader) !nodes.UnaryOp {
-	expr := scanner.read_from_file(node, '../examples/c_input/malloc.c', mut reader)!
+	expr := scanner.read_from_file(node, mut reader)!
 
 	code := expr.expr
 	if !code.starts_with('sizeof') {

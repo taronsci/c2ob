@@ -126,18 +126,18 @@ fn get_attr(mut node nodes.Node, txt string) {
     }
 }
 
-pub fn read_from_file(node nodes.Node, file_name string, mut reader io.BufferedReader) !nodes.Expr {
+pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
 	txt := node.attributes['offsets']
 	println('reading from file: ${txt}')
 
 	query := r'^(\d+)-(\d+)$'
-	mut re := regex.regex_opt(query) or { panic(err) }
+	mut re := regex.regex_opt(query) or { panic('regex error when reading from file') }
 	re.match_string(txt)
 
 	start_offset := re.get_group_by_id(txt, 0).int()
 	end_offset := re.get_group_by_id(txt, 1).int()
 
-	expr := read_expr(file_name, start_offset, end_offset)!
+	expr := read_expr(start_offset, end_offset)!
 
 	mut ans := nodes.Expr {
 		expr: expr
@@ -146,11 +146,9 @@ pub fn read_from_file(node nodes.Node, file_name string, mut reader io.BufferedR
 	return ans
 }
 
-fn read_expr(file_name string, start_offset int, end_offset int) !string {
-	// file_name := '../examples/c_input/decl.c'
-
-	mut file := os.open(file_name) or {
-		eprintln('Failed to open file "${file_name}": ${err}')
+fn read_expr(start_offset int, end_offset int) !string {
+	mut file := os.open(source_file_name) or {
+		eprintln('Failed to open file "${source_file_name}": ${err}')
 		return error('unable to open file')
 	}
 	defer {
