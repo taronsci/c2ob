@@ -54,13 +54,18 @@ pub fn generate(full_node oberon_nodes.FullOberonNode) string {
 		}
 	}
 	if comment := full_node.comment {
-		line = '(* ${comment} *)\n${line}'
+		line = '${line[..line.len-1]} (* ${comment} *)\n'
 	}
 	return line
 }
 
 fn generate_new(node oberon_nodes.New) string {
-	return 'NEW(${generate_designator(node.designator)}, ${generate_expression(node.size)});\n'
+	mut code := 'NEW(${generate_designator(node.designator)}'
+	if !(node.size is oberon_nodes.SimpleExpression && node.size.value == '0') {
+		code = '${code}, ${generate_expression(node.size)}'
+	}
+	code = '${code});\n'
+	return code
 }
 
 fn generate_while_repeat_statement(node oberon_nodes.WhileRepeatStatement) string {
@@ -243,10 +248,13 @@ fn generate_assignment(node oberon_nodes.Assignment) string {
 }
 
 fn generate_designator(node oberon_nodes.Designator) string {
+	mut desig := ''
 	if node.base is oberon_nodes.MemberSubscript {
-		return generate_memsubs(node.base)
+		desig = generate_memsubs(node.base)
+	} else {
+		desig = node.symbol_name
 	}
-	mut desig := node.symbol_name
+
 	if node.deref_level == 1 {
 		desig = '${desig}^'
 	} else if node.deref_level > 1 {
