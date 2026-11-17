@@ -5,6 +5,7 @@ import oberon_nodes
 import os
 import regex
 import datatypes
+import analyzer
 
 const mp = {
 	'char': oberon_nodes.BasicType.shortint // platform dependent whether it is signed or not
@@ -188,6 +189,7 @@ mut:
 
 	current_scope Scope = Scope.global
 	function_return_type ?nodes.Type
+	function_return_expressions []nodes.RHS
 	continue_in_loop bool
 	in_if_stmt bool
 
@@ -356,6 +358,7 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) ![]oberon_nodes.FullOberonNod
 
 			ctx.current_scope = Scope.global
 			ctx.function_return_type = none
+			ctx.function_return_expressions.clear()
 			ctx.clear_points_to()
 			ctx.end_context()
 		}
@@ -2086,11 +2089,11 @@ fn deref_assignment_rhs(rhs nodes.RHS, expected_type nodes.Type, mut ctx Context
 				println('yes I am (both) ${rhs}')
 				if rhs.variable is nodes.SimpleRHS {
 					if rhs_symb := ctx.find_symbol(rhs.variable.value) {
-						mut pd := rhs_symb.pointer_data or {panic('aaaa')}
-
-						if pd.target.size() == 1 {
-							expression = get_rhs_points_to(rhs_symb, expected_type, rhs.type, mut ctx)! // supposed to be expected_lhs_type
-							return lowered_nodes, expression
+						if pd := rhs_symb.pointer_data {
+							if pd.target.size() == 1 {
+								expression = get_rhs_points_to(rhs_symb, expected_type, rhs.type, mut ctx)! // supposed to be expected_lhs_type
+								return lowered_nodes, expression
+							}
 						}
 					}
 				}
@@ -3365,6 +3368,9 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 			name: type.write()
 		}
 		procedure.return = type_qual
+	} else if return_type is oberon_nodes.Qualident && return_type.name == 'ADDRESS' {
+		ret := get_function_return_type_ptr(ctx) or {return_type}
+		procedure.return = ret
 	} else {
 		println('probably need to define type "${return_type}" in TYPE section')
 	}
@@ -3372,18 +3378,58 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 	return oberon_nodes.to_full_oberon_node(procedure, 'C name: "${func_node.name}"')
 }
 
+fn get_function_return_type_ptr(ctx Context) !oberon_nodes.Qualident {
+	mut count := u8(0)
+
+	for rhs in ctx.function_return_expressions {
+		if rhs is nodes.SimpleRHS {
+			symb := ctx.find_symbol(rhs.value) or {panic('')}
+			if pd := symb.get_pointer_data() {
+				if pd.target.size() == 1 {
+					idx := pd.target.pick()!
+					obj := ctx.points_to.object_map[idx]
+
+					if obj is NonPrimitiveObject && obj.kind == ObjectKind.heap {
+						count++
+					}
+				}
+			} else {
+				println('no pd for ${symb}') // => I have no choice but to return SYSTEM.ADDRESS
+				return error('')
+			}
+		} else if rhs is nodes.MemSubs {
+			println('idk yet')
+		}
+	}
+
+	if count == ctx.function_return_expressions.len {
+		expected_ret_type := ctx.function_return_type or {panic('return type of function not specified')}
+		assert expected_ret_type.is_pointer()
+
+		mut ret = '${expected_ret_type.base_name}ArrPtr'
+		ret = ret.capitalize()
+
+		return oberon_nodes.Qualident {
+			name: ret
+		}
+	}
+
+	return error('')
+}
+
 fn lower_return_node(node nodes.ReturnNode, mut ctx Context) ![]oberon_nodes.FullOberonNode {
 	mut lowered := []oberon_nodes.FullOberonNode{}
-	ret_type := ctx.function_return_type or {panic('return type of function not specified')}
+	expected_ret_type := ctx.function_return_type or {panic('return type of function not specified')}
+	ctx.function_return_expressions << node.value
 
-	mut return_stmt := oberon_nodes.ReturnStatement{}
+	mut return_stmt_expression := oberon_nodes.Expression{}
 
 	if node.value is nodes.Conditional {
 		temp_var_name := 'ret'
 		var := nodes.VarDecl {
 			lhs : nodes.LHS {
 				base: temp_var_name
-				type: ret_type
+				type: expected_ret_type
 				deref_level: 0
 			}
 		}
@@ -3394,15 +3440,15 @@ fn lower_return_node(node nodes.ReturnNode, mut ctx Context) ![]oberon_nodes.Ful
 		lowered << lower_conditional(var.lhs, designator, node.value, mut ctx)!
 
 		ret_val := designator.base as oberon_nodes.Qualident
-		return_stmt = oberon_nodes.ReturnStatement {
-			expression: oberon_nodes.SimpleExpression {
-				value: ret_val.name
-			}
+		return_stmt_expression = oberon_nodes.SimpleExpression {
+			value: ret_val.name
 		}
 	} else {
-		return_stmt = oberon_nodes.ReturnStatement {
-			expression: lower_rhs(node.value, ret_type, mut ctx)!
-		}
+		return_stmt_expression = lower_rhs(node.value, expected_ret_type, mut ctx)!
+	}
+
+	return_stmt := oberon_nodes.ReturnStatement {
+		expression: return_stmt_expression
 	}
 
 	lowered << oberon_nodes.to_full_oberon_node(return_stmt)
