@@ -3557,7 +3557,7 @@ fn lower_conditional(lhs nodes.LHS, designator oberon_nodes.Designator, conditio
 fn func_call_to_function_call(node nodes.FuncCall, expected_type nodes.Type, mut ctx Context) !oberon_nodes.FullOberonNode {
 	mut function_call := oberon_nodes.FunctionCall {
 		name: oberon_nodes.Qualident {
-			name: node.name
+			name: get_func_name(node.name, ctx)
 		}
 		cast: get_cast_type(node.type, expected_type)
 	}
@@ -3667,9 +3667,9 @@ fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type nodes.Type,
 	return bin_expr, side_effects
 }
 
-// repetition with below function. ok for now
-fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.ParameterUsage, mut ctx Context) !(bool, oberon_nodes.FullOberonNode) {
-	mut name := func_node.name
+fn get_func_name(c_name string, ctx Context) string {
+	mut name := c_name
+
 	if name.contains('_') {
 		name = name.snake_to_camel().uncapitalize()
 	}
@@ -3677,6 +3677,10 @@ fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.Paramete
 		name = '${name}Func'
 	}
 
+	return name
+}
+
+fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.ParameterUsage, mut ctx Context) !(bool, oberon_nodes.FullOberonNode) {
 	mut var_success := false
 
 	mut formal_params := []oberon_nodes.FormalParameter{}
@@ -3729,52 +3733,16 @@ fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.Paramete
 		formal_params << formal_param
 	}
 
-	mut proc_body_statements := []oberon_nodes.FullOberonNode{}
-	for n in func_node.body.statements {
-		proc_body_statements << lower_full_node(n, mut ctx)!
+	procedure := lower_func_common(func_node, formal_params, mut ctx)!
+
+	comment := oberon_nodes.CommentedFunction {
+		contents: procedure
 	}
 
-	mut procedure := oberon_nodes.ProcedureDeclaration {
-		name: oberon_nodes.IdentDef {
-			name: '${name}Var'
-		}
-		formal_params: formal_params
-		body: oberon_nodes.CompoundStatement {
-			statements: proc_body_statements
-		}
-	}
-
-	mut return_type := to_oberon_type(func_node.return)
-
-	if return_type is oberon_nodes.Qualident && return_type.name == 'void' {
-		return var_success, oberon_nodes.to_full_oberon_node(procedure, 'attempt with VAR')
-	}
-
-	if return_type is oberon_nodes.BasicType {
-		type := return_type as oberon_nodes.BasicType
-		type_qual := oberon_nodes.Qualident {
-			name: type.write()
-		}
-		procedure.return = type_qual
-	} else if return_type is oberon_nodes.Qualident && return_type.name == 'ADDRESS' {
-		ret := get_function_return_type_ptr(ctx) or {return_type}
-		procedure.return = ret
-	} else {
-		println('probably need to define type "${return_type}" in TYPE section')
-	}
-
-	return var_success, oberon_nodes.to_full_oberon_node(procedure, 'attempt with VAR')
+	return var_success, oberon_nodes.to_full_oberon_node(comment, 'attempt with VAR')
 }
 
 fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.FullOberonNode {
-	mut name := func_node.name
-	if name.contains('_') {
-		name = name.snake_to_camel().uncapitalize()
-	}
-	if smb := ctx.find_symbol(name) {
-		name = '${name}Func'
-	}
-
 	mut formal_params := []oberon_nodes.FormalParameter{}
 	for param in func_node.params {
 		param_name := param.name.snake_to_camel().uncapitalize()
@@ -3788,6 +3756,12 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 		formal_params << formal_param
 	}
 
+	procedure := lower_func_common(func_node, formal_params, mut ctx)!
+
+	return oberon_nodes.to_full_oberon_node(procedure, 'C name: "${func_node.name}"')
+}
+
+fn lower_func_common(func_node nodes.FuncNode, formal_params []oberon_nodes.FormalParameter, mut ctx Context) !oberon_nodes.ProcedureDeclaration {
 	mut proc_body_statements := []oberon_nodes.FullOberonNode{}
 	for n in func_node.body.statements {
 		proc_body_statements << lower_full_node(n, mut ctx)!
@@ -3795,7 +3769,7 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 
 	mut procedure := oberon_nodes.ProcedureDeclaration {
 		name: oberon_nodes.IdentDef {
-			name: name
+			name: get_func_name(func_node.name, ctx)
 		}
 		formal_params: formal_params
 		body: oberon_nodes.CompoundStatement {
@@ -3806,7 +3780,7 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 	mut return_type := to_oberon_type(func_node.return)
 
 	if return_type is oberon_nodes.Qualident && return_type.name == 'void' {
-		return oberon_nodes.to_full_oberon_node(procedure, 'C name: "${func_node.name}"')
+		return procedure
 	}
 
 	if return_type is oberon_nodes.BasicType {
@@ -3822,7 +3796,7 @@ fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.Full
 		println('probably need to define type "${return_type}" in TYPE section')
 	}
 
-	return oberon_nodes.to_full_oberon_node(procedure, 'C name: "${func_node.name}"')
+	return procedure
 }
 
 fn get_function_return_type_ptr(ctx Context) !oberon_nodes.Qualident {

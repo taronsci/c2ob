@@ -49,6 +49,15 @@ pub fn generate(full_node oberon_nodes.FullOberonNode) string {
 		oberon_nodes.ReturnStatement {
 			line = 'RETURN ${generate_expression(node.expression)};\n'
 		}
+		oberon_nodes.CommentedFunction {
+			line = generate_procedure(node.contents)
+			line = '(*\n${line}*)\n'
+
+			if comment := full_node.comment {
+				line = '(* ${comment} *) ${line}'
+			}
+			return line
+		}
 		else {
 			println('generator: unknown type ${node}')
 		}

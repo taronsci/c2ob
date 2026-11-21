@@ -206,7 +206,12 @@ pub mut:
 	statements []FullOberonNode
 }
 
-pub type OberonIRNode = CompoundStatement | VariableDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement | New // DeclNode | UnaryOp
+pub type OberonIRNode = CompoundStatement | VariableDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement | New | CommentedFunction // DeclNode | UnaryOp
+
+pub struct CommentedFunction {
+pub:
+	contents ProcedureDeclaration
+}
 
 pub struct FullOberonNode {
 pub:
