@@ -5,14 +5,15 @@ import datatypes
 import nodes
 import scanner
 import regex
+import log
 
 pub fn handle_full_node(node nodes.Node, mut reader io.BufferedReader) !nodes.FullCNode {
 	c_node := handle_node(node, mut reader)!
 
 	ans := nodes.FullCNode {
 		c_node: c_node
-		line: node.attributes['line'].int()
-		column: node.attributes['column'].int()
+		line: node.line
+		column: node.column
 	}
 
 	return ans
@@ -65,7 +66,7 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 		}
 		.binary_operator {
 			if node.attributes['name'] != '=' {
-				println('probably pointless?')
+				log.info('${node.line}:${node.column} probably pointless binary operator with =')
 				ans = binary_operator(node, mut reader)!
 			} else {
 				ans = binary_operator_assign(node, mut reader)!
@@ -90,6 +91,9 @@ fn handle_node(node nodes.Node, mut reader io.BufferedReader) !nodes.IRNode {
 		.unexposed_expr { // add eg. *test++;
 			next_node := scanner.get_next(mut reader)!
 			ans = handle_node(next_node, mut reader)!
+		}
+		.null_stmt {
+
 		}
 		else {
 			println('Unknown node, not supported yet: ${node}')
@@ -255,7 +259,7 @@ fn handle_typedef_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Typ
 
 	for _ in 0 .. count {
 		next_node := scanner.get_next(mut reader)!
-		assert next_node.type == nodes.NodeName.parm_decl
+		assert (next_node.type == nodes.NodeName.parm_decl || next_node.type == nodes.NodeName.type_ref)
 	}
 
 	return typedef
@@ -354,7 +358,12 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Fu
 	mut params := []nodes.ParamNode{}
 
 	mut count := node.attributes['args_count'].int()
-	exists_body := node.get_child_count() - count > 0
+	num := node.get_child_count() - count
+	exists_body := num > 0
+
+	for i := num; i > 1; i-- { // for return type. Present if struct typedef
+		_ := scanner.get_next(mut reader)!
+	}
 
 	for ; count > 0; count-- {
 		next_node := scanner.get_next(mut reader)!
@@ -379,7 +388,7 @@ fn handle_function_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.Fu
 	}
 
 	next_node := scanner.get_next(mut reader)!
-	assert next_node.type == nodes.NodeName.compound_stmt
+	assert next_node.type == nodes.NodeName.compound_stmt, 'not sure what is wrong here line=${node.line}'
 
 	cmpd_stmt := handle_compound_stmt(next_node, mut reader)!
 	func_node.body = cmpd_stmt
@@ -635,7 +644,7 @@ fn handle_unary_operator(node nodes.Node, mut reader io.BufferedReader) !nodes.U
 }
 
 fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
-	assert node.attributes['op'] == '*', 'lhs unary op is not dereference'
+	assert node.attributes['op'] == '*', 'lhs unary op is not dereference line=${node.line}'
 
 	mut deref_level := u8(1)
 
@@ -669,8 +678,12 @@ fn unary_op_deref(node nodes.Node, mut reader io.BufferedReader) !nodes.LHS {
 			}
 		}
 		.unary_operator {
-			deref_level += 1
-			lhs = handle_expr_lhs(next_node, mut reader)!
+			if next_node.attributes['op'] == '*' {
+				deref_level += 1
+				lhs = handle_expr_lhs(next_node, mut reader)!
+			} else {
+				// this can be ++ eg. *arry++
+			}
 		}
 		else {
 			lhs = handle_expr_lhs(next_node, mut reader)!
@@ -816,22 +829,23 @@ fn var_decl(node nodes.Node, mut reader io.BufferedReader) !nodes.VarDecl {
 			if type.is_array() {
 				mut dimension := 0
 
-				array_layer := type.layers[0].layer_type as nodes.ArrayLayer
-				if dim := array_layer.dimension {
-					dimension = dim
+				for layer in type.layers {
+					if layer.layer_type is nodes.ArrayLayer {
+						dimension += 1
+						next_node := scanner.get_next(mut reader)!
+						assert next_node.type == nodes.NodeName.integer_literal, 'array dimension is not integer literal'
+					} else {
+						// not supported
+					}
 				}
 
-				mut next_node := node
-				for i := dimension; i > 0; i-- {
-					next_node = scanner.get_next(mut reader)!
-				}
 				if count == dimension + 1 {
-					next_node = scanner.get_next(mut reader)!
+					next_node := scanner.get_next(mut reader)!
 					assert next_node.type == nodes.NodeName.init_list_expr, 'incorrect counts'
 					var_decl.value = var_decl_init_list_expr(next_node, mut reader)!
 				}
 			} else {
-				println('unknown var decl')
+				log.warn('unknown var decl')
 			}
 		}
 	}
@@ -1232,7 +1246,7 @@ fn handle_conditional_operator(node nodes.Node, mut reader io.BufferedReader) !n
 			cond = bin_op
 		}
 		.paren_expr {
-			println('please refactor..')
+			log.warn('${node.line}:${node.column} please remove parenthesis..')
 			scanner.skip_node(next_node, mut reader)!
 			next_node = scanner.get_next(mut reader)!
 

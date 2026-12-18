@@ -5,10 +5,15 @@ pub:
 	type NodeName
 pub mut:
 	attributes map[string]string
+	children int
+
+	line int
+	column int
+	offsets string
 }
 
 pub fn (node Node) get_child_count() int {
-	return node.attributes['children'].int()
+	return node.children
 }
 
 pub enum NodeName {
@@ -60,6 +65,7 @@ pub enum NodeName {
 
 	continue_stmt
 	unary_expr
+	null_stmt
 }
 
 pub struct VarDecl {
@@ -444,4 +450,8 @@ pub fn (type Type) is_struct_pointer() bool {
 
 pub fn (type Type) is_primitive_pointer() bool {
 	return type.category == Category.primitive && type.is_pointer()
+}
+
+pub fn (type Type) is_integer() bool {
+	return type.layers.len == 0 && type.category == Category.primitive && type.base_name in ['int', 'char', 'short', 'long']
 }

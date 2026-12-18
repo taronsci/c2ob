@@ -5,6 +5,7 @@ import regex
 import nodes
 import datatypes
 import os
+import log
 
 const mp = {
 	'default' : nodes.NodeName.default
@@ -55,6 +56,7 @@ const mp = {
 
 	'ContinueStmt' : nodes.NodeName.continue_stmt
 	'UnaryExpr' : nodes.NodeName.unary_expr
+	'NullStmt' : nodes.NodeName.null_stmt
 }
 
 pub fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !bool {
@@ -77,9 +79,13 @@ pub fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
 	mut count := node.get_child_count()
 	mut stack := datatypes.Stack[int]{}
 
+	log.info('${node.line}:${node.column} skipping...')
+	log.debug('skiped node = ${node}')
+
 	for nested_stmt(count, mut stack)! {
-		print('skipping... ')
 		next_node := get_next(mut reader)!
+		log.info('${next_node.line}:${next_node.column} skipping...')
+		log.debug('skiped node = ${next_node}')
 		count = next_node.get_child_count()
 	}
 }
@@ -104,12 +110,12 @@ fn get_node_info(line string) nodes.Node {
  	mut node := nodes.Node{
   		type: node_num
   	}
-   	get_attr(mut node, re.get_group_by_id(txt, 1))
+   	add_attributes(mut node, re.get_group_by_id(txt, 1))
 
 	return node
 }
 
-fn get_attr(mut node nodes.Node, txt string) {
+fn add_attributes(mut node nodes.Node, txt string) {
   	query := r'([A-Za-z_]+)=`([^`]*)`'
 
    	mut re := regex.regex_opt(query) or { panic(err) }
@@ -122,22 +128,38 @@ fn get_attr(mut node nodes.Node, txt string) {
      	key := pair_re.get_group_by_id(m, 0)
       	value := pair_re.get_group_by_id(m, 1)
 
-       	node.attributes[key] = value
+       	add_attribute(mut node, key, value)
     }
 }
 
+fn add_attribute(mut node nodes.Node, key string, value string) {
+	if key == 'children' {
+		node.children = value.int()
+	} else if key == 'line' {
+		node.line = value.int()
+	} else if key == 'column' {
+		node.column = value.int()
+	} else if key == 'offsets' {
+		node.offsets = value
+	} else {
+ 		node.attributes[key] = value
+	}
+}
+
 pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
-	txt := node.attributes['offsets']
-	println('reading from file: ${txt}')
+	txt := node.offsets
+
+	log.info('${node.line}:${node.column} reading from file')
 
 	query := r'^(\d+)-(\d+)$'
-	mut re := regex.regex_opt(query) or { panic('regex error when reading from file') }
+	mut re := regex.regex_opt(query)!
 	re.match_string(txt)
 
 	start_offset := re.get_group_by_id(txt, 0).int()
 	end_offset := re.get_group_by_id(txt, 1).int()
 
 	expr := read_expr(start_offset, end_offset)!
+	log.info('read "${expr}"')
 
 	mut ans := nodes.Expr {
 		expr: expr
@@ -148,8 +170,7 @@ pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr
 
 fn read_expr(start_offset int, end_offset int) !string {
 	mut file := os.open(source_file_name) or {
-		eprintln('Failed to open file "${source_file_name}": ${err}')
-		return error('unable to open file')
+		panic('Failed to open file "${source_file_name}"')
 	}
 	defer {
 		file.close()
@@ -161,6 +182,6 @@ fn read_expr(start_offset int, end_offset int) !string {
 	mut buf := []u8{len: length}
 
 	file.read(mut buf)!
-	println('read expr: ${buf.bytestr()}')
+
 	return buf.bytestr()
 }
