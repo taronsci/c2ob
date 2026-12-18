@@ -78,10 +78,13 @@ pub type Type = Qualident | BasicType | ArrayType | RecordType | PointerType | P
 // should i use C-types or translated oberon types
 pub enum CastType {
 	none
-	char_to_int // this means shortint to longint
+	// char_to_int // this means shortint to longint
 	int_to_char // this means longint to shortint
 	to_void_ptr
 	double_to_int
+
+	numeric_to_boolean
+	pointer_to_boolean
 }
 
 // nodes.LHS becomes this for DeclStmt
@@ -206,11 +209,16 @@ pub mut:
 	statements []FullOberonNode
 }
 
-pub type OberonIRNode = CompoundStatement | VariableDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement | New | CommentedFunction // DeclNode | UnaryOp
+pub type OberonIRNode = CompoundStatement | VariableDecl | IfStatement | Assignment | FunctionCall | TypeDecl | BinaryExpression | ConstDecl | CaseStatement | LoopStatement | ExitStatement | ForStatement | ProcedureDeclaration | ReturnStatement | WhileRepeatStatement | New | CommentedFunction | Comment // DeclNode | UnaryOp
 
 pub struct CommentedFunction {
 pub:
 	contents ProcedureDeclaration
+}
+
+pub struct Comment {
+pub:
+	contents []FullOberonNode // CompoundStatement
 }
 
 pub struct FullOberonNode {
@@ -225,7 +233,9 @@ pub fn to_full_oberon_node(node OberonIRNode, comment ?string) FullOberonNode {
 		oberon_node: node
 	}
 	if cmt := comment {
-		ans.comment = cmt
+		if cmt.len > 0 {
+			ans.comment = cmt
+		}
 	}
 	return ans
 }
