@@ -3,8 +3,6 @@ module main
 import parser
 import scanner
 import lowerer
-import nodes
-import oberon_nodes
 import os
 import io
 import generator
@@ -34,28 +32,30 @@ fn main() {
 		file.close()
 	}
 
+	module_name := 'results'
 	mut reader := io.new_buffered_reader(reader: file)
-	begin(mut reader) or {
+	code := begin(module_name, mut reader) or {
 		println('error: ${err.msg()}')
 		println('end of file')
 		return
 	}
-}
 
-fn begin(mut reader io.BufferedReader) ! {
-	// mut c_nodes := []nodes.IRNode{}
-
-	mut file := os.create('results.mod') or {
+	mut output_file := os.create('${module_name}.mod') or {
 		eprintln('Failed to open file "result.mod": ${err}')
 		return
 	} defer {
-		file.close()
+		output_file.close()
 	}
 
-	mut ctx := lowerer.Context{}
+	output_file.write_string(code) or {
+		println('failed to write to output file')
+	}
+}
 
-	mut generated_code := []generator.Code{}
-	mut index_of_main := -1
+fn begin(module_name string, mut reader io.BufferedReader) !string {
+	mut lowerer_context := lowerer.Context{}
+	mut generator_context := generator.Context{}
+
 	for {
 		reader.peek(1) or {
 			if reader.end_of_stream() {
@@ -63,15 +63,13 @@ fn begin(mut reader io.BufferedReader) ! {
 			}
 			println('Unknown error: "${err}"')
 			println('Stopping execution')
-			return
+			return err
 		}
 
 		next_node := scanner.get_next(mut reader)!
 		full_c_node := parser.handle_full_node(next_node, mut reader)!
-		// println('full C node is: ${full_c_node}')
-		// c_nodes << c_node
 
-		oberon_ir_nodes := lowerer.lower_full_node(full_c_node, mut ctx) or {
+		oberon_ir_nodes := lowerer.lower_full_node(full_c_node, mut lowerer_context) or {
 			mut message := ''
 			match err {
         		NotImplementedError {
@@ -84,71 +82,13 @@ fn begin(mut reader io.BufferedReader) ! {
              		eprintln('Unexpected error: ${err}')
              	}
     		}
-      		return
+      		return err
 		}
-		// println('Oberon nodes are: ${oberon_ir_nodes}')
 
 		for node in oberon_ir_nodes {
-			// log.info('generating ${node.oberon_node.type_name()}')
-
-			code := generator.generate_global(node)
-			generated_code << code
-			if code.is_main {
-				index_of_main = generated_code.len - 1
-			}
+			generator.generate_code(node, mut generator_context)
 		}
 	}
 
-	file.write_string('MODULE results;\n') or {
-		println('failed to write to file')
-	}
-
-	if index_of_main >= 0 {
-		write_pre_begin(mut file, generated_code[index_of_main])
-	}
-
-	for i, code in generated_code {
-		if i != index_of_main {
-			// if code.type_section.len > 0 {
-			// 	file.write_string('TYPE\n${code.type_section.join_lines()}\n\n') or {
-			// 		println('failed to write to file')
-			// 	}
-			// }
-			if code.body.len > 0 {
-				file.write_string('${code.body.join_lines()}\n\n') or {
-					println('failed to write to file')
-				}
-			}
-		}
-	}
-
-	if index_of_main >= 0 {
-		file.write_string('${generated_code[index_of_main].body.join_lines()}\n') or {
-			println('failed to write to file')
-		}
-	}
-
-	file.write_string('END results.\n') or {
-		println('failed to write to file')
-	}
-}
-
-fn write_pre_begin(mut file os.File, generated_code generator.Code) {
-	if generated_code.const_section.len > 0 {
-		file.write_string('CONST\n${generated_code.const_section.join_lines()}\n\n') or {
-			println('failed to write to file')
-		}
-	}
-
-	if generated_code.type_section.len > 0 {
-		file.write_string('TYPE\n${generated_code.type_section.join_lines()}\n\n') or {
-			println('failed to write to file')
-		}
-	}
-
-	if generated_code.var_section.len > 0 {
-		file.write_string('VAR\n${generated_code.var_section.join_lines()}\n\n') or {
-			println('failed to write to file')
-		}
-	}
+	return generator.generate_code_buffer(module_name, generator_context)
 }

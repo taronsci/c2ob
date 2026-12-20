@@ -1,28 +1,82 @@
 module generator
 
-import nodes
 import oberon_nodes
 import log
+import strings
 
-pub struct Code {
+pub struct Context {
+pub mut:
+	generated_code []Code
+	globals Code
+	index_of_main int = -1
+}
+
+struct Code {
 pub mut:
 	var_section []string
 	type_section []string
 	const_section []string
-	body []string
+	body string
 	is_main bool
 }
 
-pub fn generate_global(full_node oberon_nodes.FullOberonNode) Code {
-	mut code := Code{}
+pub fn generate_code_buffer(module_name string, context Context) string {
+	mut builder := strings.new_builder(256)
 
-	str := generate(full_node, mut code)
-	log.debug('generated: ${str}')
+	// start of module
+	builder.write_string('MODULE ${module_name};\n')
 
-	return code
+	// global VAR, TYPE, CONST
+	mut line := generate_pre_section(context.globals)
+	builder.write_string(line)
+
+	// VAR, TYPE, CONST of main method
+	if context.index_of_main >= 0 {
+		line = generate_pre_section(context.generated_code[context.index_of_main])
+		line = '${line}\n'
+		builder.write_string(line)
+	}
+
+	// non main method code
+	for i, code in context.generated_code {
+		if i != context.index_of_main {
+			if code.body.len > 0 {
+				builder.write_string('${code.body}\n\n')
+			} else {
+				println('not sure if this can happen')
+			}
+		}
+	}
+
+	// main method code
+	if context.index_of_main >= 0 {
+		builder.write_string('${context.generated_code[context.index_of_main].body}\n')
+	}
+
+	// end of module
+	builder.write_string('END ${module_name}.\n')
+
+	return builder.str()
 }
 
-pub fn generate(full_node oberon_nodes.FullOberonNode, mut code Code) string {
+pub fn generate_code(full_node oberon_nodes.FullOberonNode, mut context Context) {
+	mut code := Code{}
+
+	_ := generate(full_node, mut code)
+
+	if code.body.len == 0 {
+		context.globals.var_section << code.var_section
+		context.globals.type_section << code.type_section
+		context.globals.const_section << code.const_section
+	} else {
+		context.generated_code << code
+		if code.is_main {
+			context.index_of_main = context.generated_code.len - 1
+		}
+	}
+}
+
+fn generate(full_node oberon_nodes.FullOberonNode, mut code Code) string {
 	mut line := ''
 	node := full_node.oberon_node
 	match node {
@@ -34,7 +88,7 @@ pub fn generate(full_node oberon_nodes.FullOberonNode, mut code Code) string {
 				code.is_main = true
 			}
 			line = generate_procedure(node, mut code)
-			code.body << line
+			code.body = line
 		}
 		oberon_nodes.ConstDecl {
 			line = generate_const_section(node)
@@ -84,7 +138,7 @@ pub fn generate(full_node oberon_nodes.FullOberonNode, mut code Code) string {
 			if comment := full_node.comment {
 				line = '(* ${comment} *) ${line}'
 			}
-			code.body << line
+			code.body = line
 			return line
 		}
 		oberon_nodes.Comment {
@@ -94,7 +148,7 @@ pub fn generate(full_node oberon_nodes.FullOberonNode, mut code Code) string {
 			}
 
 			line = '(*\n${line}*)\n'
-			code.body << line
+			code.body = line
 		}
 		else {
 			println('generator: unknown type ${node}')
@@ -119,10 +173,7 @@ fn generate_new(node oberon_nodes.New) string {
 fn generate_while_repeat_statement(node oberon_nodes.WhileRepeatStatement, mut code Code) string {
 	mut line := generate_expression(node.condition)
 
-	mut body := ''
-	for stmt in node.body.statements {
-		body = '${body}\t${generate(stmt, mut code)}'
-	}
+	body := '\t${generate_compound(node.body, mut code)}'
 
 	if node.repeat {
 		line = 'REPEAT\n${body}UNTIL ${line};\n\n'
@@ -142,9 +193,23 @@ fn generate_formal_parameter(node oberon_nodes.FormalParameter) string {
 	return code
 }
 
-fn generate_procedure(node oberon_nodes.ProcedureDeclaration, mut code Code) string {
+fn generate_compound(node oberon_nodes.CompoundStatement, mut code Code) string {
 	mut line := ''
-	mut proc_name := ''
+	for stmt in node.statements {
+		match stmt.oberon_node {
+			oberon_nodes.TypeDecl, oberon_nodes.VariableDecl, oberon_nodes.ConstDecl {
+				generate(stmt, mut code)
+			}
+			else {
+				line = '${line}\t${generate(stmt, mut code)}'
+			}
+		}
+	}
+	return line
+}
+
+fn generate_procedure(node oberon_nodes.ProcedureDeclaration, mut code Code) string {
+	mut line := 'BEGIN\n${generate_compound(node.body, mut code)}'
 
 	if !code.is_main {
 		mut params := '('
@@ -156,55 +221,31 @@ fn generate_procedure(node oberon_nodes.ProcedureDeclaration, mut code Code) str
 		}
 		params = '${params})'
 
-		proc_name = generate_ident_def(node.name)
-		line = 'PROCEDURE ${proc_name}${params}'
+		proc_name := generate_ident_def(node.name)
 
+		mut signature := 'PROCEDURE ${proc_name}${params}'
 		if ret := node.return {
-			line = '${line} : ${generate_qualident(ret)}'
+			signature = '${signature} : ${generate_qualident(ret)}'
 		}
-		line = '${line};\n'
+		signature = '${signature};\n${generate_pre_section(code)}'
+
+		line = '${signature}${line}END ${proc_name};'
 	}
 
-	mut type_section := ''
-	mut var_section := ''
-	mut const_section := ''
-	mut body := ''
+	return line
+}
 
-	for stmt in node.body.statements {
-		match stmt.oberon_node {
-			oberon_nodes.TypeDecl {
-				type_section = '${type_section}${generate(stmt, mut code)}\n'
-			}
-			oberon_nodes.VariableDecl {
-				var_section = '${var_section}${generate(stmt, mut code)}\n'
-			}
-			oberon_nodes.ConstDecl {
-				const_section = '${const_section}${generate(stmt, mut code)}\n'
-			}
-			else {
-				body = '${body}\t${generate(stmt, mut code)}'
-			}
-		}
+pub fn generate_pre_section(code Code) string {
+	mut line := ''
+	if code.type_section.len > 0 {
+		line = '${line}TYPE\n\t${code.type_section.join('\n\t')}\n'
 	}
-
-	if !code.is_main {
-		if type_section.len > 0 {
-			line = '${line}TYPE\n${type_section}'
-		}
-		if const_section.len > 0 {
-			line = '${line}CONST\n${const_section}'
-		}
-		if var_section.len > 0 {
-			line = '${line}VAR\n${var_section}'
-		}
+	if code.const_section.len > 0 {
+		line = '${line}CONST\n\t${code.const_section.join('\n\t')}\n'
 	}
-
-	line = '${line}BEGIN\n${body}'
-
-	if !code.is_main {
-		line = '${line}END ${proc_name};'
+	if code.var_section.len > 0 {
+		line = '${line}VAR\n\t${code.var_section.join('\n\t')}\n'
 	}
-
 	return line
 }
 
@@ -216,28 +257,17 @@ fn generate_for_statement(node oberon_nodes.ForStatement, mut code Code) string 
 			step = '${step} with cast ${node.step.cast}'
 		}
 	}
+
 	mut init := generate_assignment(node.beg)
 	mut line := 'FOR ${init[..init.len-2]} TO ${generate_expression(node.end)}${step} DO\n'
-
-	for stmt in node.body.statements {
-		line = '${line}\t${generate(stmt, mut code)}'
-	}
-
-	line = '${line}END;\n'
+	line = '${line}\t${generate_compound(node.body, mut code)}END;\n'
 
 	return line
 }
 
 
 fn generate_loop_statement(node oberon_nodes.LoopStatement, mut code Code) string {
-	mut line := 'LOOP\n'
-
-	for stmt in node.body.statements {
-		line = '${line}\t${generate(stmt, mut code)}'
-	}
-
-	line = '${line}END;\n'
-
+	line := 'LOOP\n\t${generate_compound(node.body, mut code)}END;\n'
 	return line
 }
 
@@ -249,18 +279,10 @@ fn generate_case_statement(node oberon_nodes.CaseStatement, mut code Code) strin
 			line = '${line}|'
 		}
 		line = '${line}\t${generate_expression(case.case)}:\n'
-		for stmt in case.body.statements {
-			line = '${line}\t\t${generate(stmt, mut code)}'
-		}
+		line = '${line}\t${generate_compound(case.body, mut code)}'
 	}
 
-	line = '${line}ELSE\n'
-
-	for stmt in node.else.statements {
-		line = '${line}\t${generate(stmt, mut code)}'
-	}
-
-	line = '${line}END;\n'
+	line = '${line}ELSE\n${generate_compound(node.else, mut code)}END;\n'
 
 	return line
 }
@@ -327,7 +349,7 @@ fn generate_designator(node oberon_nodes.Designator) string {
 	if node.deref_level == 1 {
 		desig = '${desig}^'
 	} else if node.deref_level > 1 {
-		println('unknown: dereferenced lhs not supported in generator yet')
+		log.warn('unknown: dereferenced lhs not supported in generator yet')
 	}
 	return desig
 }
@@ -338,7 +360,7 @@ fn generate_memsubs(node oberon_nodes.MemberSubscript) string {
 		str = '${str}${generate_access(step)}'
 	}
 	if node.cast != oberon_nodes.CastType.none {
-		str = '${str} with cast ${node.cast}'
+		str = '${str} (* with cast ${node.cast} *)'
 	}
 	return str
 }
@@ -377,7 +399,7 @@ fn generate_expression(node oberon_nodes.Expression) string {
 				.arithmetic_negation {
 					str = '-${str}'
 				}
-				.logical_not {
+				.logical_not { // errors here. Maybe better to do this in lowerer
 					if node.cast == oberon_nodes.CastType.none {
 						str = '~${str}'
 					} else if node.cast == oberon_nodes.CastType.numeric_to_boolean {
@@ -401,7 +423,7 @@ fn generate_expression(node oberon_nodes.Expression) string {
 		}
 	}
 
-	if node.cast == oberon_nodes.CastType.none {
+	if node.cast == oberon_nodes.CastType.none { // errors here. Maybe better to do this in lowerer
 
 	} else if node.cast == oberon_nodes.CastType.numeric_to_boolean {
 		if node is oberon_nodes.BinaryExpression {
@@ -411,7 +433,7 @@ fn generate_expression(node oberon_nodes.Expression) string {
 	} else if node.cast == oberon_nodes.CastType.pointer_to_boolean {
 		str = '${str} # NIL'
 	} else {
-		str = '${str} (* with cast ${node.cast} *)'
+		str = '${str} (* AAA with cast ${node.cast} *)'
 	}
 
 	return str
@@ -419,12 +441,42 @@ fn generate_expression(node oberon_nodes.Expression) string {
 
 fn precedence(op string) int {
     match op {
-        '*', '/' , '%' {
+    	'+', '-' {
+    		return 1
+    	}
+        '*', '/', 'DIV', '%' {
         	return 2
         }
-        '+', '-' {
-        	return 1
+        // '<<', '>>' {
+        //     return 3
+        // }
+        '<', '>', '<=', '>=' {
+            return 4
         }
+        '=', '#' {
+            return 5
+        }
+        // '&' { // bitwise
+        //     return 6
+        // }
+        // '^' {
+        // 	return 7
+        // }
+        // '|' {
+        //     return 8
+        // }
+        '&' {
+            return 9
+        }
+        'OR' {
+            return 10
+        }
+        // '=' , '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=' {
+        //         return 11
+        // }
+        // '?:' {
+        //     return 12
+        // }
         else {
         	return 0
         }
@@ -451,7 +503,11 @@ fn generate_binary_expression(node oberon_nodes.BinaryExpression, parent_prec in
 	}
 
 	val := node.value or {panic('error in bin expr')}
-	return generate_expression(val)
+	mut leaf := generate_expression(val)
+	if val is oberon_nodes.BinaryExpression {
+		leaf = '(${leaf})'
+	}
+	return leaf
 }
 
 fn generate_const_section(decl oberon_nodes.ConstDecl) string {
@@ -513,7 +569,16 @@ fn generate_qualident(qual oberon_nodes.Qualident) string {
 }
 
 fn generate_array_type(array oberon_nodes.ArrayType) string {
-	return 'ARRAY ${array.length.join(', ')} OF ${generate_type(array.type)}'
+	mut code := 'OF ${generate_type(array.type)}'
+
+	size := '${array.length.join(', ')}'
+	if size.len > 0 {
+		code = '${size} ${code}'
+	} else {
+		code = '${code}'
+	}
+
+	return 'ARRAY ${code}'
 }
 
 fn generate_record_type(record oberon_nodes.RecordType) string {
