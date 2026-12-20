@@ -260,13 +260,12 @@ pub:
 }
 
 pub type Init = AssignNode | VarDecl
-pub type Condition = BinaryOp | UnaryOp
 pub type Increment = UnaryOp | AssignNode
 
 pub struct ForNode {
 pub:
 	init []Init					// []AssignNode (1+ assigns in `,` binary op) or []VarDecl (more than 1 decl)
-	condition Condition			// BinaryOp (can be more than 1, but gives warning)
+	condition RHS			// BinaryOp (can be more than 1, but gives warning)
 	increment []Increment		// UnaryOp(++,--), BinaryOp(+=, *=) or can be binary op `,` with unary or binary updates
 	body CompoundNode
 } // should probably make condition RHS and restrict in lowering if i want.

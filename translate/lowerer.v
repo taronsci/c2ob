@@ -6,6 +6,7 @@ import os
 import regex
 import datatypes
 import analyzer
+import log
 
 const mp = {
 	'char': oberon_nodes.BasicType.shortint // platform dependent whether it is signed or not
@@ -15,6 +16,14 @@ const mp = {
 	'long': oberon_nodes.BasicType.hugeint
 	'float': oberon_nodes.BasicType.real
 	'double':  oberon_nodes.BasicType.longreal
+}
+
+const operator_map = {
+	'==': '='
+	'||': 'OR'
+	'&&': '&'
+	'!=': '#'
+	'%': 'MOD'
 }
 
 const int_type = nodes.Type{base_name:'int'}
@@ -181,10 +190,15 @@ fn (symb Symbol) get_name() string {
 	return '${symb.name}${symb.postfix}'
 }
 
+enum StopReason {
+	correct
+	not_implemented
+}
+
 pub struct Context {
 mut:
 	symbols []&Symbol
-	scope int = -1
+	// scope int = -1
 	start_index []int
 
 	current_scope Scope = Scope.global
@@ -197,6 +211,16 @@ mut:
 	column int
 
 	points_to PointsTo
+
+	// functions_in_file []string
+	stop_reason StopReason
+	stop_message ?string
+}
+
+fn (mut ctx Context) set_stop_reason(reason StopReason, message string) {
+	ctx.stop_reason = reason
+	ctx.stop_message = message
+	log.warn('${ctx.line}:${ctx.column} ${message}')
 }
 
 fn (ctx Context) variable_scope(lhs_type nodes.Type) oberon_nodes.Scope {
@@ -226,7 +250,9 @@ fn (mut context Context) clear_points_to() {
 fn (mut context Context) set_pointee(mut pointer_data PointerData, pointee &Object) ! {
 	if context.in_if_stmt {
 		// pointer_data.target.clear()
-		return error('operation set_pointee not supported yet ${context.line}')
+		return NotImplementedError{
+			declaration: '${context.line}:${context.column} operation set_pointee inside IfStmt not supported yet'
+		}
 	}
 	pointer_data.target.clear()
 	pointer_data.offset.literal_offset = 0
@@ -269,7 +295,7 @@ struct NonPrimitiveObject {
 mut:
 	value ?oberon_nodes.MemberSubscript // for struct or array field pointers
 	size ?oberon_nodes.Expression // i think expression, maybe not needed. Might remove later :)
-	alive bool = true // maybe this is not needed also.
+	// alive bool = true // maybe this is not needed also.
 }
 
 enum Scope {
@@ -319,14 +345,33 @@ fn (mut ctx Context) remove_symbol(symbol Symbol) ! {
 }
 
 fn (mut ctx Context) start_context() {
-	ctx.scope++
+	// ctx.scope++
 	ctx.start_index << ctx.symbols.len
 }
 
 fn (mut ctx Context) end_context() {
 	idx := ctx.start_index.pop()
 	ctx.symbols.delete_many(idx, ctx.symbols.len - idx)
-	ctx.scope--
+	// ctx.scope--
+}
+
+fn (mut ctx Context) start_function(c_node nodes.FuncNode) {
+	ctx.start_context()
+	ctx.function_return_type = c_node.return
+
+	if c_node.name == 'main' {
+		ctx.current_scope = Scope.main
+	} else {
+		ctx.current_scope = Scope.procedure
+	}
+}
+
+fn (mut ctx Context) end_function() {
+	ctx.current_scope = Scope.global
+	ctx.function_return_type = none
+	ctx.function_return_expressions.clear()
+	ctx.clear_points_to()
+	ctx.end_context()
 }
 
 pub fn lower_full_node(full_c_node nodes.FullCNode, mut ctx Context) ![]oberon_nodes.FullOberonNode {
@@ -355,48 +400,40 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) ![]oberon_nodes.FullOberonNod
 			lowered_nodes << type
 		}
 		nodes.FuncNode {
+			location := '${ctx.line}:${ctx.column}'
+
+			// ctx.functions_in_file << c_node.name
+			if c_node.body.statements.len == 0 {
+				log.info('${location} function decl for ${c_node.name}')
+				return lowered_nodes
+			}
 			c_node_copy := nodes.FuncNode {
 				...c_node
 			}
 
-			ctx.start_context()
-			ctx.function_return_type = c_node.return
-
-			if c_node.name == 'main' {
-				ctx.current_scope = Scope.main
-			} else {
-				ctx.current_scope = Scope.procedure
+			ctx.start_function(c_node)
+			lowered_nodes << lower_func_node(c_node, mut ctx)! or {
+				if err is NotImplementedError {
+					log.info('${location} normal lowering of function ${c_node.name} failed')
+					ctx.set_stop_reason(StopReason.not_implemented, err.declaration)
+					oberon_nodes.FullOberonNode{}
+				} else {
+					return err
+				}
 			}
-
-			lowered_nodes << lower_func_node(c_node, mut ctx)!
-
-			ctx.current_scope = Scope.global
-			ctx.function_return_type = none
-			ctx.function_return_expressions.clear()
-			ctx.clear_points_to()
-			ctx.end_context()
+			ctx.end_function()
 
 			param_usage := analyzer.analyze_function(c_node_copy)
 			if param_usage.len > 0 {
-				ctx.start_context()
-				ctx.function_return_type = c_node_copy.return
-
-				if c_node_copy.name == 'main' {
-					ctx.current_scope = Scope.main
-				} else {
-					ctx.current_scope = Scope.procedure
-				}
+				ctx.start_function(c_node_copy)
 
 				success, nodes := lower_func_node_var(c_node_copy, param_usage, mut ctx)!
 				if success {
+					log.info('${location} Generating version of function "${c_node_copy.name}" with VAR params.')
 					lowered_nodes << nodes
 				}
 
-				ctx.current_scope = Scope.global
-				ctx.function_return_type = none
-				ctx.function_return_expressions.clear()
-				ctx.clear_points_to()
-				ctx.end_context()
+				ctx.end_function()
 			}
 		}
 		nodes.DeclNode {
@@ -426,67 +463,14 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) ![]oberon_nodes.FullOberonNod
 		}
 		nodes.IfNode {
 			ctx.start_context()
-			ctx.in_if_stmt = true
 
 			if_node := lower_if_node(c_node, mut ctx)!
 			lowered_nodes << if_node
 
-			ctx.in_if_stmt = false
 			ctx.end_context()
 		}
 		nodes.UnaryOp {
-			mut is_increment := c_node.operator.len == 2
-			is_dereference_increment := c_node.operator == '*' && c_node.variable is nodes.UnaryOp && c_node.variable.operator.len == 2
-
-			if !is_increment && !is_dereference_increment {
-				return RefactorError {
-					declaration: 'This operation is not supported: line=${ctx.line}'
-				}
-			}
-
-			mut unary_op := c_node
-			if is_dereference_increment && c_node.variable.type.is_pointer() { // eg. *test++; *++test; the dereference does nothing here, it is just pointer ++
-				unary_op = c_node.variable as nodes.UnaryOp
-				is_increment = true
-			}
-
-			mut points_to := false
-			if is_increment && unary_op.type.is_pointer() {
-				stripped_type := unary_op.type.strip_layer()
-				if stripped_type.is_pointer() {
-					return NotImplementedError {
-						declaration: 'double pointer arithmetic not allowed yet: line=${ctx.line}'
-					}
-				}
-
-				if unary_op.variable is nodes.SimpleRHS {
-					mut symb := ctx.find_symbol(unary_op.variable.value) or {panic('symbol should exist')}
-					if mut pd := symb.pointer_data {
-						if pd.target.size() == 1 {
-							mut num := 1
-							if unary_op.operator[0] == `-` {
-								num = -1
-							}
-							pd.arithmetic_num(num)
-							points_to = true
-						}
-					}
-				} else {
-					type_size_const := pointer_arithmetic_const(unary_op.type, mut ctx)! // should be ok to pass non-stripped type here
-					lowered_nodes << type_size_const
-				}
-			}
-
-			if is_increment && unary_op.variable is nodes.UnaryOp && unary_op.variable.operator == '*' {
-				return NotImplementedError {
-					declaration: 'eg. ++*test; where test is a pointer with memsubs'
-				}
-			}
-
-			if !points_to {
-				func_call := lower_increment(unary_op, mut ctx)!
-				lowered_nodes << func_call
-			}
+			lowered_nodes << lower_unary_op(c_node, mut ctx)!
 		}
 		nodes.SwitchNode {
 			case_stmt := lower_switch_node(c_node, mut ctx)!
@@ -511,6 +495,9 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) ![]oberon_nodes.FullOberonNod
 			lowered_nodes << oberon_nodes.to_full_oberon_node(oberon_nodes.ExitStatement{},'break')
 		}
 		nodes.FuncCall {
+			if c_node.name == 'free' {
+				return lowered_nodes
+			}
 			lowered_nodes << func_call_to_function_call(c_node, empty_type, mut ctx)!
 		}
 		nodes.ReturnNode {
@@ -530,13 +517,82 @@ pub fn lower(c_node nodes.IRNode, mut ctx Context) ![]oberon_nodes.FullOberonNod
 		}
 	}
 
+	if ctx.stop_reason != StopReason.correct {
+		comment := oberon_nodes.Comment {
+			contents: lowered_nodes
+		}
+		message := 'reason: ${ctx.stop_reason}'
+
+		ctx.stop_reason = StopReason.correct
+		return [oberon_nodes.to_full_oberon_node(comment, message)]
+	}
+
+	return lowered_nodes
+}
+
+fn lower_unary_op(c_node nodes.UnaryOp, mut ctx Context) ![]oberon_nodes.FullOberonNode {
+	mut lowered_nodes := []oberon_nodes.FullOberonNode{}
+
+	mut is_increment := c_node.operator.len == 2
+	is_dereference_increment := c_node.operator == '*' && c_node.variable is nodes.UnaryOp && c_node.variable.operator.len == 2
+
+	if !is_increment && !is_dereference_increment {
+		return RefactorError {
+			declaration: 'This operation is not supported: line=${ctx.line}'
+		}
+	}
+
+	mut unary_op := c_node
+	if is_dereference_increment && c_node.variable.type.is_pointer() { // eg. *test++; *++test; the dereference does nothing here, it is just pointer ++
+		unary_op = c_node.variable as nodes.UnaryOp
+		is_increment = true
+	}
+
+	mut points_to := false
+	if is_increment && unary_op.type.is_pointer() {
+		stripped_type := unary_op.type.strip_layer()
+		if stripped_type.is_pointer() {
+			ctx.set_stop_reason(StopReason.not_implemented, 'double pointer arithmetic not allowed yet')
+		}
+
+		if unary_op.variable is nodes.SimpleRHS {
+			mut symb := ctx.find_symbol(unary_op.variable.value) or {panic('symbol should exist')}
+			if mut pd := symb.pointer_data {
+				if pd.target.size() == 1 {
+					mut num := 1
+					if unary_op.operator[0] == `-` {
+						num = -1
+					}
+					pd.arithmetic_num(num)
+					points_to = true
+				}
+			}
+		} else {
+			type_size_const := pointer_arithmetic_const(unary_op.type, mut ctx)! // should be ok to pass non-stripped type here
+			lowered_nodes << type_size_const
+		}
+	}
+
+	if is_increment && unary_op.variable is nodes.UnaryOp && unary_op.variable.operator == '*' {
+		ctx.set_stop_reason(StopReason.not_implemented, 'eg. ++*test; where test is a pointer with memsubs')
+	}
+
+	if !points_to {
+		func_call := lower_increment(unary_op, mut ctx)!
+		lowered_nodes << func_call
+	}
+
 	return lowered_nodes
 }
 
 fn lower_while_node(node nodes.WhileNode, mut ctx Context) ![]oberon_nodes.FullOberonNode {
 	mut lowered_nodes := []oberon_nodes.FullOberonNode{}
 
-	mut condition := lower_rhs(node.condition, boolean_type, mut ctx)!
+	expected_type, cast_type := cast_and_expected_types(node.condition)
+
+	mut condition := lower_rhs(node.condition, expected_type, mut ctx)!
+	condition.cast = cast_type
+
 	if node.do_while {
 		condition = logical_not(condition)
 	}
@@ -572,7 +628,7 @@ const for_comp = ['<', '<=', '>', '>=']
 const for_assign_ops = ['+=', '-=']
 const for_unary_ops = ['++', '--']
 
-fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment []nodes.Increment) ?ForStmtDetails {
+fn controlling_variable(inits []nodes.Init, condition nodes.RHS, increment []nodes.Increment, mut ctx Context) ?ForStmtDetails {
 	mut binary_condition := nodes.BinaryOp{}
 	mut negation := false
 	match condition {
@@ -585,6 +641,9 @@ fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment
 		}
 		nodes.BinaryOp {
 			binary_condition = condition
+		}
+		else {
+			ctx.set_stop_reason(StopReason.not_implemented, 'only binary and unary conditions are supported')
 		}
 	}
 
@@ -612,6 +671,8 @@ fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment
 			} else {
 				bound = left_val
 			}
+		} else {
+			bound = left // not sure if this is right, works for now
 		}
 	}
 
@@ -628,6 +689,8 @@ fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment
 			} else {
 				bound = right_val
 			}
+		} else {
+			bound = right // not sure if this is right, works for now
 		}
 	}
 
@@ -687,7 +750,7 @@ fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment
 			not_set = false
 		}
 	}
-	if not_set {
+	if not_set || !controlling_variable_init.lhs.type.is_integer() {
 		return none
 	}
 
@@ -712,6 +775,32 @@ fn controlling_variable(inits []nodes.Init, condition nodes.Condition, increment
 
 	if !correct_increment_direction(condition_operator, condition_left, bound, negation, step) {
 		return none
+	}
+
+	if condition_operator in ['>', '<'] {
+		right := nodes.BinaryOp {
+			value: nodes.SimpleRHS {
+				value: '1'
+			}
+		}
+
+		mut left := nodes.BinaryOp {
+			value: bound
+		}
+		if bound is nodes.BinaryOp {
+			left = bound
+		}
+
+		mut operator := '+'
+		if step_size.value[0] != `-` { // change this later :)
+			operator = '-'
+		}
+
+		bound = nodes.BinaryOp {
+			operator: operator
+			left: &left
+			right: &right
+		}
 	}
 
 	return ForStmtDetails {
@@ -756,9 +845,9 @@ fn get_constant_step(step nodes.Increment) ?nodes.SimpleRHS {
 }
 
 fn correct_increment_direction(cond_operator string, condition_left nodes.RHS, bound nodes.RHS, negation bool, step nodes.Increment) bool {
-	positive_increment := step.operator == '++' || step.operator == '+='
+	positive_increment := step.operator in ['++', '+=']
 	bound_is_left := condition_left == bound
-	is_bigger_operator := cond_operator == '>' || cond_operator == '>='
+	is_bigger_operator := cond_operator in ['>', '>=']
 	return (is_bigger_operator == (bound_is_left == positive_increment)) != negation
 }
 
@@ -1008,16 +1097,43 @@ fn side_effects_for_node(mut loop_body []oberon_nodes.FullOberonNode, mut exit_c
 	}
 }
 
+fn cast_and_expected_types(condition nodes.RHS) (nodes.Type, oberon_nodes.CastType) {
+	mut expected_type := int_type
+	mut cast_type := oberon_nodes.CastType.numeric_to_boolean
+	if condition.type.is_pointer() || (condition is nodes.UnaryOp && condition.variable.type.is_pointer() && condition.operator == '!') {
+		expected_type.layers << nodes.Layer{layer_type: nodes.PointerLayer{}}
+		cast_type = oberon_nodes.CastType.pointer_to_boolean
+	}
+
+	if condition is nodes.BinaryOp {
+		if op := condition.operator {
+			if op in for_comp || op in ['==', '||', '&&', '%'] {
+				cast_type = oberon_nodes.CastType.none
+			}
+		}
+	} else if condition is nodes.UnaryOp && condition.variable is nodes.BinaryOp {
+		if op := condition.variable.operator {
+			if op in for_comp || op in ['==', '||', '&&', '%'] {
+				cast_type = oberon_nodes.CastType.none
+			}
+		}
+	}
+
+	return expected_type, cast_type
+}
+
 fn lower_for_node(node nodes.ForNode, mut ctx Context) ![]oberon_nodes.FullOberonNode {
 	mut lowered_nodes := []oberon_nodes.FullOberonNode{}
 
 	brk_cont := contains_break_or_continue(node.body)
 	ctx.continue_in_loop = brk_cont.exists_continue
 
-	if for_details := controlling_variable(node.init, node.condition, node.increment) {
-		for_stmt := lower_for(node, for_details, brk_cont, mut ctx)!
-		lowered_nodes << for_stmt
-		return lowered_nodes
+	if !brk_cont.exists_break {
+		if for_details := controlling_variable(node.init, node.condition, node.increment, mut ctx) {
+			for_stmt := lower_for(node, for_details, brk_cont, mut ctx)!
+			lowered_nodes << for_stmt
+			return lowered_nodes
+		}
 	}
 
 	lowered_nodes << lower_for_init_no_controlling_var(node.init, mut ctx)!
@@ -1026,23 +1142,25 @@ fn lower_for_node(node nodes.ForNode, mut ctx Context) ![]oberon_nodes.FullObero
 		lowered_nodes << break_given_continue_setup()
 	}
 
+	expected_type, cast_type := cast_and_expected_types(node.condition)
+
 	mut loop_body := []oberon_nodes.FullOberonNode{}
 	mut exit_condition_side_effects := []SideEffect{}
 	mut expr := oberon_nodes.Expression{}
 	match node.condition {
 		nodes.BinaryOp {
-			bin_expr, side_effects := binary_op_to_binary_expression(node.condition, boolean_type, mut ctx)! // boolean is int in C, maybe i should have expected type as boolean here
+			bin_expr, side_effects := binary_op_to_binary_expression(node.condition, expected_type, mut ctx)! // boolean is int in C, maybe i should have expected type as boolean here
 			side_effects_for_node(mut loop_body, mut exit_condition_side_effects, side_effects)
 			expr = bin_expr
 		}
 		nodes.UnaryOp {
 			if node.condition.operator == '!' {
 				if node.condition.variable is nodes.BinaryOp {
-					bin_expr, side_effects := binary_op_to_binary_expression(node.condition.variable, boolean_type, mut ctx)!
+					bin_expr, side_effects := binary_op_to_binary_expression(node.condition.variable, expected_type, mut ctx)!
 					side_effects_for_node(mut loop_body, mut exit_condition_side_effects, side_effects)
 					expr = bin_expr
 				} else {
-					expr = lower_rhs(node.condition, boolean_type, mut ctx)!
+					expr = lower_rhs(node.condition, expected_type, mut ctx)!
 				}
 			} else {
 				return NotImplementedError {
@@ -1050,7 +1168,11 @@ fn lower_for_node(node nodes.ForNode, mut ctx Context) ![]oberon_nodes.FullObero
 				}
 			}
 		}
+		else {
+			ctx.set_stop_reason(StopReason.not_implemented, 'condition can be binary or unary Op')
+		}
 	}
+	expr.cast = cast_type
 	exit_condition := to_exit_cond(expr, exit_condition_side_effects)
 	loop_body << oberon_nodes.to_full_oberon_node(exit_condition)
 
@@ -1099,6 +1221,13 @@ fn logical_not(node oberon_nodes.Expression) oberon_nodes.Expression {
 			panic('unknown argument in logical_not')
 		}
 	}
+
+	if node.cast == oberon_nodes.CastType.numeric_to_boolean {
+		ans.cast = oberon_nodes.CastType.none
+	} else {
+		ans.cast = node.cast
+	}
+
 	return ans
 }
 
@@ -1297,7 +1426,9 @@ fn lower_if_node(node nodes.IfNode, mut ctx Context) !oberon_nodes.FullOberonNod
 	if else_body := node.else_body {
 		mut else_body_stmts := []oberon_nodes.FullOberonNode{}
 		for n in else_body.statements {
+			ctx.in_if_stmt = true
 			else_body_stmts << lower_full_node(n, mut ctx)!
+			ctx.in_if_stmt = false
 		}
 
 		cmpd_node := oberon_nodes.CompoundStatement {
@@ -1312,11 +1443,17 @@ fn lower_if_node(node nodes.IfNode, mut ctx Context) !oberon_nodes.FullOberonNod
 fn lower_if_branch(if_branch nodes.IfBranch, mut ctx Context) !oberon_nodes.IfStmtBranch {
 	mut if_body_stmts := []oberon_nodes.FullOberonNode{}
 	for n in if_branch.body.statements {
+		ctx.in_if_stmt = true
 		if_body_stmts << lower_full_node(n, mut ctx)!
+		ctx.in_if_stmt = false
 	}
 
+	expected_type, cast_type := cast_and_expected_types(if_branch.condition)
+	mut condition := lower_rhs(if_branch.condition, expected_type, mut ctx)! // if this is conditional, then i should put here only lhs, and the rest should come before the if stmt
+	condition.cast = cast_type
+
 	return oberon_nodes.IfStmtBranch {
-		condition: lower_rhs(if_branch.condition, boolean_type, mut ctx)! // if this is conditional, then i should put here only lhs, and the rest should come before the if stmt
+		condition: condition
 		body: oberon_nodes.CompoundStatement {
 			statements: if_body_stmts
 		}
@@ -1326,7 +1463,7 @@ fn lower_if_branch(if_branch nodes.IfBranch, mut ctx Context) !oberon_nodes.IfSt
 fn dynamic_array_type_and_pointer_var(base_type nodes.Type, scope oberon_nodes.Scope, var_name string) []oberon_nodes.FullOberonNode {
 	mut lowered_nodes := []oberon_nodes.FullOberonNode{}
 
-	type_name := '${base_type.base_name}Arr'
+	type_name := '${base_type.base_name.capitalize()}Arr'
 
 	type := oberon_nodes.TypeDecl {
 		identdef: oberon_nodes.IdentDef {
@@ -1406,13 +1543,15 @@ fn handle_special_rhs(rhs nodes.RHS, lhs nodes.LHS, designator oberon_nodes.Desi
 		} else {
 			pd = lhs_symb.get_or_create_pointer_data()
 
+			string_literal_length := (rhs as nodes.SimpleRHS).value.len - 1
+
 			var_decl := oberon_nodes.VariableDecl {	// I should remove this and just use the CONST pointer, whenever the char * is addressed
 				identdef: oberon_nodes.IdentDef {
 					name: lhs_symb.get_name()
 					scope: scope
 				}
 				type : oberon_nodes.ArrayType {
-					length: ['10'] // some fixed value. Could be the size of the string
+					length: [string_literal_length.str()]
 					type: oberon_nodes.BasicType.char
 				}
 			}
@@ -1420,7 +1559,8 @@ fn handle_special_rhs(rhs nodes.RHS, lhs nodes.LHS, designator oberon_nodes.Desi
 		}
 
 		string_rhs := rhs as nodes.SimpleRHS
-		value := '${string_rhs.value[1 .. string_rhs.value.len - 1]}Literal' // fragile
+		string_literal := string_rhs.value.trim('"').replace(' ','')
+		value := '${translate_identifier(string_literal, ctx)}Literal' // fragile
 
 		symb := ctx.find_symbol(value) or {
 			sym := ctx.add_symbol(value)
@@ -1470,6 +1610,9 @@ fn handle_special_rhs(rhs nodes.RHS, lhs nodes.LHS, designator oberon_nodes.Desi
 		}
 
 		lowered_nodes << malloc(designator, base_type, scope, rhs, mut ctx)!
+	} else if lhs.type.is_pointer() && rhs is nodes.FuncCall { // below stmt is incorrect
+		// if the function does not take a pointer as argument then we can assume it returns a heap pointer => lhs type is POINTER TO ARRAY OF ...
+		// lhs points to sth in the heap
 	}
 
 	return lowered_nodes
@@ -1482,7 +1625,7 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) ![]oberon_nodes.FullObero
 	assert node.lhs.base is string, 'lhs base is not string in var_decl'
 	base := node.lhs.base as string
 
-	mut symb := ctx.add_symbol(base)
+	mut symb := ctx.add_symbol(translate_identifier(base, ctx))
 	symb.add_type(node.lhs.type)
 
 	scope := ctx.variable_scope(node.lhs.type)
@@ -1495,6 +1638,19 @@ fn lower_var_decl(node nodes.VarDecl, mut ctx Context) ![]oberon_nodes.FullObero
 
 		if lowered.len > 0 {
 			lowered_nodes << lowered
+			return lowered_nodes
+		}
+
+		if updated_lhs.type.qualifiers.const && rhs is oberon_nodes.SimpleRHS && (rhs.value.is_int() || is_char_literal(rhs.value)) {
+			const_decl := oberon_nodes.ConstDecl {
+				identdef: oberon_nodes.IdentDef {
+					name: symb.get_name()
+					scope: scope
+				}
+				const_expr: lower_rhs_simple(rhs, updated_lhs.type, mut ctx)!
+			}
+
+			lowered_nodes << oberon_nodes.to_full_oberon_node(const_decl)
 			return lowered_nodes
 		}
 	}
@@ -2018,10 +2174,7 @@ fn memsubs_to_lhs_deref(node nodes.MemSubs) nodes.UnaryOp {
 
 fn lower_memsubs_pointer(node nodes.MemSubs, symb Symbol, mut ctx Context) !oberon_nodes.MemberSubscript {
 	temp_base := lhs_base_memsubs_to_memsubs(node, mut ctx)!
-	println('helloooooooo1 ${temp_base}') // non points-to
-
 	designator := lhs_points_to(symb, mut ctx)!
-	println('helloooooooo2 ${designator}')
 
 	mut desig_base := designator.base
 	if desig_base is oberon_nodes.MemberSubscript {
@@ -2088,9 +2241,10 @@ fn to_designator(mut node nodes.LHS, mut ctx Context) !oberon_nodes.Designator {
 	mut symbol := Symbol{}
 	match node.base {
 		string {
-			symbol = ctx.find_symbol(node.base) or { panic('assignment with non-declared var line=${ctx.line}') }
+			var_name := translate_identifier(node.base, ctx)
+			symbol = ctx.find_symbol(var_name) or { panic('assignment with non-declared var line=${ctx.line}') }
 			base = oberon_nodes.Qualident {
-				name: node.base
+				name: var_name
 			}
 		}
 		nodes.MemSubs {
@@ -2342,6 +2496,7 @@ fn deref_assignment_rhs(rhs nodes.RHS, expected_type nodes.Type, mut ctx Context
 }
 
 fn get_rhs_points_to(rhs_symb Symbol, expected_lhs_type nodes.Type, rhs_type nodes.Type, mut ctx Context) !oberon_nodes.Expression {
+	// log.debug('${ctx.line}:${ctx.column} attempting rhs points to')
 	rhs_desig := lhs_points_to(rhs_symb, mut ctx)!
 
 	mut expression := oberon_nodes.Expression{}
@@ -2366,6 +2521,7 @@ fn get_rhs_points_to(rhs_symb Symbol, expected_lhs_type nodes.Type, rhs_type nod
 
 // REFACTOR PLEASE :D
 fn lhs_points_to(symb Symbol, mut ctx Context) !oberon_nodes.Designator {
+	// log.debug('${ctx.line}:${ctx.column} lhs points to for symbol ${symb}')
 	pd := symb.pointer_data or {panic('hellooo')}
 	assert pd.target.size() == 1
 
@@ -2829,24 +2985,25 @@ fn lower_assign_node(lhs nodes.LHS, existing_designator oberon_nodes.Designator,
 			return assignments
 		}
 	}
-	if designator.base is oberon_nodes.MemberSubscript { // this is for aliasing a ptr that doesn't point to anything. is this the correct place for this?
-		binary_op := membersubscript_to_lhs_deref(designator.base)
-
-		memsubs_base := designator.base.steps[0].expr as oberon_nodes.Expression as oberon_nodes.SimpleExpression
-		symbol := ctx.find_symbol(memsubs_base.value) or {panic('')}
-
-		if symbol.get_pointer_data() == none {
-			nodes, expression := deref_assignment_rhs(updated_rhs, expected_type, mut ctx)!
-			assignments << nodes
-
-			designator = oberon_nodes.Designator {
-				base: binary_op
-			}
-
-			assignments << system_put(designator, expected_type, expression, mut ctx)!
-			return assignments
-		}
-	}
+	// This is not used -> for the problem mentioned below I am converting memsubs to binaryOp with deref level 1 (handled above)
+// 	if designator.base is oberon_nodes.MemberSubscript { // this is for aliasing a ptr that doesn't point to anything. is this the correct place for this?
+// 		binary_op := membersubscript_to_lhs_deref(designator.base)
+//
+// 		memsubs_base := designator.base.steps[0].expr as oberon_nodes.Expression as oberon_nodes.SimpleExpression
+// 		symbol := ctx.find_symbol(memsubs_base.value) or {panic('')}
+//
+// 		if symbol.get_pointer_data() == none {
+// 			nodes, expression := deref_assignment_rhs(updated_rhs, expected_type, mut ctx)!
+// 			assignments << nodes
+//
+// 			designator = oberon_nodes.Designator {
+// 				base: binary_op
+// 			}
+//
+// 			assignments << system_put(designator, expected_type, expression, mut ctx)!
+// 			return assignments
+// 		}
+// 	}
 
 	if updated_rhs is nodes.InitArrayNode { // eg. arr = {1, 2, 3, 4};
 		assert operator == '=', 'init array node operator is not ='
@@ -2855,9 +3012,7 @@ fn lower_assign_node(lhs nodes.LHS, existing_designator oberon_nodes.Designator,
 		println('hello 2')
 		if str := updated_rhs.operator {
 			if str == '=' {
-				return NotImplementedError {
-					declaration: 'eg. a = t = 6; Need to lower to 1+ assign nodes ${ctx.line}'
-				}
+				ctx.set_stop_reason(StopReason.not_implemented, 'eg. a = t = 6; Need to lower to 1+ assign nodes ${ctx.line}')
 			}
 		}
 		// eg. (j++ == 5) ??? for switch condition
@@ -3012,6 +3167,7 @@ fn lower_rhs_memsubs(updated_rhs nodes.MemSubs, expected_type nodes.Type, mut ct
 
 	mut desig_base := oberon_nodes.MemberSubscript{}
 	memsubs_base := updated_rhs.steps[0].expr as nodes.RHS as nodes.SimpleRHS
+
 	if memsubs_base.type.is_pointer() {
 		symb := ctx.find_symbol(memsubs_base.value) or {panic('')}
 		if pd := symb.get_pointer_data() {
@@ -3022,6 +3178,18 @@ fn lower_rhs_memsubs(updated_rhs nodes.MemSubs, expected_type nodes.Type, mut ct
 				expression = desig_base
 				success = true
 			}
+		} else {
+			m := lhs_base_memsubs_to_memsubs(updated_rhs, mut ctx)!
+			binary_op := membersubscript_to_lhs_deref(m)
+
+			setup, sym := rhs_dereference_setup(binary_op, updated_rhs.type, 'temp', mut ctx)!
+			lowered_nodes << setup
+
+			expression = oberon_nodes.SimpleExpression {
+				value: sym.get_name()
+			}
+
+			return expression, lowered_nodes
 		}
 
 		memsubs_base_two := desig_base.steps[0].expr as oberon_nodes.Expression as oberon_nodes.SimpleExpression
@@ -3112,25 +3280,25 @@ fn attempt_points_to(updated_rhs nodes.RHS, mut symb Symbol, mut ctx Context) !b
 			println('not supported')
 			points_to = false
 		}
-		pointee_symb := ctx.find_symbol(updated_rhs.variable.value) or {panic('rhs variable should exist: line=${ctx.line}')}
+		pointee_symb := ctx.find_symbol(updated_rhs.variable.value) or {panic('1. rhs variable "${updated_rhs.variable.value}" should exist: line=${ctx.line}')}
 		mut pointer_data := symb.get_or_create_pointer_data()
 		ctx.set_pointee(mut pointer_data, pointee_symb)!
 	} else if updated_rhs is nodes.SimpleRHS && updated_rhs.type.is_pointer() { // if updated_rhs is simpleRHS && type is pointer, then look up in symbols to get object that updated_rhs points to
 		points_to = true
-		pointee_symb := ctx.find_symbol(updated_rhs.value) or {panic('rhs variable should exist: line=${ctx.line}')}
+		pointee_symb := ctx.find_symbol(updated_rhs.value) or {panic('2. rhs variable "${updated_rhs.value}" should exist: line=${ctx.line}')}
 		mut pointer_data := symb.get_or_create_pointer_data()
 		ctx.set_pointee(mut pointer_data, pointee_symb)!
 	} else if updated_rhs is nodes.SimpleRHS && updated_rhs.type.is_array() { // to much repetition
 		points_to = true
-		pointee_symb := ctx.find_symbol(updated_rhs.value) or {panic('rhs variable should exist: line=${ctx.line}')}
+		pointee_symb := ctx.find_symbol(updated_rhs.value) or {panic('3. rhs variable "${updated_rhs.value}" should exist: line=${ctx.line}')}
 		mut pointer_data := symb.get_or_create_pointer_data()
 		ctx.set_pointee(mut pointer_data, pointee_symb)!
-	} else if updated_rhs is nodes.FuncCall { // if it is funcall i.e. function that returns pointer ...
-		return NotImplementedError {
-			declaration: 'funccall not handled here'
-		}
+	} else if updated_rhs is nodes.FuncCall && updated_rhs.type.is_pointer() { // if it is funcall i.e. function that returns pointer ...
+		// return NotImplementedError {
+			// declaration: 'funccall not handled here'
+		// }
 	} else if updated_rhs is nodes.UnaryOp && updated_rhs.operator == '&' && updated_rhs.variable is nodes.MemSubs && !(updated_rhs.variable.type.category == nodes.Category.primitive && updated_rhs.variable.steps.last().kind == nodes.AccessKind.subscript) {
-		println('what is this? ${updated_rhs}')	// eg. &container.node->value; &container.value; nodes[2].value
+		// eg. &container.node->value; &container.value; nodes[2].value
 		points_to = true
 		pointee_symb := &NonPrimitiveObject {
 			// kind: // find out by looking at whether what it points to is in the Symbol list?
@@ -3158,6 +3326,11 @@ fn attempt_points_to(updated_rhs nodes.RHS, mut symb Symbol, mut ctx Context) !b
 }
 
 fn handle_init_node(designator oberon_nodes.Designator, expected_type nodes.Type, updated_rhs nodes.InitArrayNode, mut ctx Context) ![]oberon_nodes.FullOberonNode {
+	assert expected_type.is_array()
+	if updated_rhs.values.len == 0 {
+		return []
+	}
+
 	mut lowered_nodes := []oberon_nodes.FullOberonNode{}
 
 	base_access := oberon_nodes.MemSubsAccess {
@@ -3172,30 +3345,25 @@ fn handle_init_node(designator oberon_nodes.Designator, expected_type nodes.Type
 		// type: expected_type
 	}
 
-	assert expected_type.is_array()
+	array_base_type := expected_type.strip_array_layers()
+	oberon_type := to_oberon_type(array_base_type)
+	default_value := get_next_value_from_type(oberon_type, '')!
+	zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: array_base_type})) // maybe this is too verbose, there are not many other options
+
 	mut dims := []int{}
 	for idx in extract_indices(expected_type) {
 		dims << idx.int()
 	}
-	array_base_type := expected_type.strip_array_layers()
 
-	if updated_rhs.values.len == 1 {
-		type := to_oberon_type(expected_type)
-		default_value := get_next_value_from_type(type, '')!
-		zero_init := nodes.Initializer(nodes.RHS(nodes.SimpleRHS{value: default_value type: array_base_type}))
-
-		if updated_rhs.values[0] == zero_init {
-			missing_bases := collect_missing_bases(dims, 0, array_base, 0)
-       		default_assignments := default_assignments_from_given_memsubs(missing_bases, array_base_type)!
-         	for def_assign in default_assignments {
-            	lowered_nodes << oberon_nodes.to_full_oberon_node(def_assign)
-        	}
-		}
+	mut init_assignments := []oberon_nodes.Assignment{}
+	if updated_rhs.values.len == 1 && updated_rhs.values[0] == zero_init {
+		init_assignments << lower_init_array_node(dims, 0, array_base, nodes.InitArrayNode{}, array_base_type, mut ctx)!
 	} else {
-		init_assignments := lower_init_array_node(dims, 0, array_base, updated_rhs, array_base_type, mut ctx)!
-		for init_assign in init_assignments {
-            lowered_nodes << oberon_nodes.to_full_oberon_node(init_assign)
-        }
+		init_assignments << lower_init_array_node(dims, 0, array_base, updated_rhs, array_base_type, mut ctx)!
+	}
+
+	for init_assign in init_assignments {
+    	lowered_nodes << oberon_nodes.to_full_oberon_node(init_assign)
 	}
 
 	return lowered_nodes
@@ -3311,7 +3479,11 @@ fn lower_init_array_node(dimensions []int, depth int, base oberon_nodes.MemberSu
 	mut assignments := []oberon_nodes.Assignment{}
 
 	for i, value in node.values {
-		mut cur_base := base // shallow copy of steps array
+		mut cur_base := oberon_nodes.MemberSubscript {
+			...base
+			steps: base.steps.clone()
+		}
+
         access := oberon_nodes.MemSubsAccess {
         	kind: oberon_nodes.AccessKind.subscript
          	expr: oberon_nodes.Expression(oberon_nodes.SimpleExpression {
@@ -3374,6 +3546,15 @@ fn get_cast_type(type nodes.Type, expected_type nodes.Type) oberon_nodes.CastTyp
 	if type == expected_type || expected_type == empty_type {
 		return oberon_nodes.CastType.none
 	}
+
+	if expected_type == boolean_type {
+		if type.is_pointer() {
+			return oberon_nodes.CastType.pointer_to_boolean
+		} else {
+			return oberon_nodes.CastType.numeric_to_boolean
+		}
+	}
+
 	if type.is_int() {
 		if expected_type.is_char() {
 			return oberon_nodes.CastType.int_to_char // char -> shortint; int -> longint
@@ -3390,7 +3571,7 @@ fn get_cast_type(type nodes.Type, expected_type nodes.Type) oberon_nodes.CastTyp
 		}
 	}
 
-	println('unknown cast from "${type}" to "${expected_type}"')
+	log.warn('unknown cast from "${type}" to "${expected_type}"')
 	return oberon_nodes.CastType.none
 }
 
@@ -3403,8 +3584,8 @@ fn is_char_literal(value string) bool {
 }
 
 fn lower_rhs_simple(var_decl_rhs nodes.SimpleRHS, expected_type nodes.Type, mut ctx Context) !oberon_nodes.Expression {
-	mut name := var_decl_rhs.value
-	if symb := ctx.find_symbol(var_decl_rhs.value) {
+	mut name := translate_identifier(var_decl_rhs.value, ctx)
+	if symb := ctx.find_symbol(name) {
 		name = symb.get_name()
 	}
 
@@ -3419,10 +3600,10 @@ fn lower_rhs_simple(var_decl_rhs nodes.SimpleRHS, expected_type nodes.Type, mut 
 
 	mut cast := oberon_nodes.CastType.none
 	if is_char_literal(name) {
-		cast = oberon_nodes.CastType.char_to_int // numeric value
-	} else {
-		cast = get_cast_type(var_decl_rhs.type, expected_type)
+		name = '${var_decl_rhs.value[1]} (* ${var_decl_rhs.value[1].ascii_str()} *)'
 	}
+
+	cast = get_cast_type(var_decl_rhs.type, expected_type)
 
 	ans = oberon_nodes.SimpleExpression {
 		value: name
@@ -3453,7 +3634,7 @@ fn lower_rhs(var_decl_rhs nodes.RHS, expected_type nodes.Type, mut ctx Context) 
 			expr, nodes := lower_rhs_memsubs(var_decl_rhs, expected_type, mut ctx)!
 			if nodes.len > 0 {
 				return NotImplementedError {
-					declaration : 'side effects in rhs not handled: line=${ctx.line}'
+					declaration : 'side effects in rhs memsubs not handled: line=${ctx.line}'
 				}
 			}
 			ans = expr
@@ -3514,8 +3695,8 @@ fn lower_address_of(node nodes.RHS, expected_type nodes.Type, mut ctx Context) !
 
 	func := oberon_nodes.FunctionCall {
 		name: oberon_nodes.Qualident {
-			module_name: "SYSTEM"
-			name: "ADR"
+			module_name: 'SYSTEM'
+			name: 'ADR'
 		}
 		params: [call_param]
 	}
@@ -3532,7 +3713,9 @@ fn lower_conditional(lhs nodes.LHS, designator oberon_nodes.Designator, conditio
 
 	assert (conditional.condition is nodes.BinaryOp || conditional.condition is nodes.SimpleRHS), 'condition in conditional stmt is not supproted'
 
-	condition := lower_rhs(conditional.condition, lhs.type, mut ctx)! // this coud be changed later
+	expected_type, cast_type := cast_and_expected_types(conditional.condition)
+	mut condition := lower_rhs(conditional.condition, expected_type, mut ctx)! // this coud be changed later
+	condition.cast = cast_type
 
 	if_branch := oberon_nodes.IfStmtBranch {
 		condition: condition
@@ -3557,14 +3740,60 @@ fn lower_conditional(lhs nodes.LHS, designator oberon_nodes.Designator, conditio
 fn func_call_to_function_call(node nodes.FuncCall, expected_type nodes.Type, mut ctx Context) !oberon_nodes.FullOberonNode {
 	mut function_call := oberon_nodes.FunctionCall {
 		name: oberon_nodes.Qualident {
-			name: get_func_name(node.name, ctx)
+			name: translate_identifier(node.name, ctx)
 		}
 		cast: get_cast_type(node.type, expected_type)
 	}
 
 	mut params := []oberon_nodes.CallParameter{}
 	for param in node.params {
-		expr := lower_rhs(param.argument, param.expected_type, mut ctx)!
+		mut expr := oberon_nodes.Expression{}
+		mut success := false
+		if param.expected_type.is_pointer() && param.argument is nodes.SimpleRHS { // go over this
+			if rhs_symb := ctx.find_symbol(param.argument.value) {
+				if pd := rhs_symb.pointer_data {
+					if pd.target.size() == 1 {
+						idx := pd.target.pick()!
+						obj := ctx.points_to.object_map[idx]
+
+						// if obj is NonPrimitiveObject { // maybe these checks are pointless
+							// if obj.kind == ObjectKind.stack {
+								expression := get_rhs_points_to(rhs_symb, param.expected_type, param.argument.type, mut ctx)!
+
+								call_param := oberon_nodes.CallParameter {
+									argument: expression
+								}
+
+								func := oberon_nodes.FunctionCall {
+									name: oberon_nodes.Qualident {
+										module_name: 'SYSTEM'
+										name: 'ADR'
+									}
+									params: [call_param]
+								}
+
+								expr = func
+							// }
+						// } else {
+							// println('can this happen??')
+						// }
+
+						// if it points to stack then add p := SYSTEM.ADR(expr) OR SYSTEM.ADR(expr) in argument. Index is important.
+						// if it points to heap then you have POINTER TO ARRAY OF LONGINT => straight in the argument add SYSTEM.ADR(expr[index])
+						// expr = get_rhs_points_to(rhs_symb, param.expected_type, param.argument.type, mut ctx)!
+						success = true
+					}
+				} else { // g and res, but res should point to sth. Update: function returns SYSTEM.ADDRESS => res points to nothing in this design
+					println('NOOrhs symbol is${rhs_symb}\nctx=${ctx}')
+					// for g, if it points to nothing then argument is just g => !success
+				}
+			}
+		}
+
+		if !success {
+			expr = lower_rhs(param.argument, param.expected_type, mut ctx)!
+		}
+
 		prm := oberon_nodes.CallParameter {
 			argument: expr
 		}
@@ -3585,7 +3814,25 @@ fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type nodes.Type,
 	mut bin_expr := oberon_nodes.BinaryExpression{}
 	mut side_effects := []SideEffect{}
 	if op := node.operator {
-		bin_expr.operator = op
+		if op in ['<<', '>>', '&', '|', '^'] {
+			ctx.set_stop_reason(StopReason.not_implemented, 'operator "${op}" is not supported yet')
+		}
+
+		if oberon_operator := operator_map[op] {
+			bin_expr.operator = oberon_operator
+			if op == '%' {
+				log.info('~${ctx.line}:${ctx.column} modulus operator "%" may behave differently from C when handling negatives depending on the oberon implementation')
+			}
+		} else if op == '/' && expected_type.is_integer() {
+			if node.type.is_integer() && expected_type.is_integer() {
+				bin_expr.operator = 'DIV'
+			} else {
+				bin_expr.operator = op
+			}
+			// bin_expr.operator = 'DIV' // not sure when I should use DIV. For binaryOp the entire expression should go under ENTIER()
+		} else {
+			bin_expr.operator = op
+		}
 
 		if left := node.left {
 			l, se := binary_op_to_binary_expression(left, expected_type, mut ctx)!
@@ -3667,15 +3914,15 @@ fn binary_op_to_binary_expression(node nodes.BinaryOp, expected_type nodes.Type,
 	return bin_expr, side_effects
 }
 
-fn get_func_name(c_name string, ctx Context) string {
+fn translate_identifier(c_name string, ctx Context) string {
 	mut name := c_name
 
-	if name.contains('_') {
+	if name[0] != `"` && name.contains('_') {
 		name = name.snake_to_camel().uncapitalize()
 	}
-	if smb := ctx.find_symbol(name) {
-		name = '${name}Func'
-	}
+	// if smb := ctx.find_symbol(name) {
+		// name = '${name}Func'
+	// }
 
 	return name
 }
@@ -3685,7 +3932,7 @@ fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.Paramete
 
 	mut formal_params := []oberon_nodes.FormalParameter{}
 	for param in func_node.params {
-		param_name := param.name.snake_to_camel().uncapitalize()
+		param_name := translate_identifier(param.name, ctx)
 		mut symb := ctx.add_symbol(param_name)
 		symb.add_type(param.type)
 
@@ -3745,7 +3992,7 @@ fn lower_func_node_var(func_node nodes.FuncNode, param_usage []analyzer.Paramete
 fn lower_func_node(func_node nodes.FuncNode, mut ctx Context) !oberon_nodes.FullOberonNode {
 	mut formal_params := []oberon_nodes.FormalParameter{}
 	for param in func_node.params {
-		param_name := param.name.snake_to_camel().uncapitalize()
+		param_name := translate_identifier(param.name, ctx)
 		mut symb := ctx.add_symbol(param_name)
 		symb.add_type(param.type)
 
@@ -3767,9 +4014,10 @@ fn lower_func_common(func_node nodes.FuncNode, formal_params []oberon_nodes.Form
 		proc_body_statements << lower_full_node(n, mut ctx)!
 	}
 
+	func_name := translate_identifier(func_node.name, ctx)
 	mut procedure := oberon_nodes.ProcedureDeclaration {
 		name: oberon_nodes.IdentDef {
-			name: get_func_name(func_node.name, ctx)
+			name: func_name
 		}
 		formal_params: formal_params
 		body: oberon_nodes.CompoundStatement {
@@ -3790,8 +4038,12 @@ fn lower_func_common(func_node nodes.FuncNode, formal_params []oberon_nodes.Form
 		}
 		procedure.return = type_qual
 	} else if return_type is oberon_nodes.Qualident && return_type.name == 'ADDRESS' {
-		ret := get_function_return_type_ptr(ctx) or {return_type}
-		procedure.return = ret
+		if ret := get_function_return_type_ptr(ctx) {
+			log.info('Function "${func_name}" returns pointer type "${ret.name}". Setting type to SYSTEM.ADDRESS')
+		} else {
+			log.info('Function "${func_name}" returns unknown pointer type. Defaulting to SYSTEM.ADDRESS')
+		}
+		procedure.return = return_type
 	} else {
 		println('probably need to define type "${return_type}" in TYPE section')
 	}
@@ -3869,11 +4121,53 @@ fn lower_return_node(node nodes.ReturnNode, mut ctx Context) ![]oberon_nodes.Ful
 		return_stmt_expression = lower_rhs(node.value, expected_ret_type, mut ctx)!
 	}
 
-	return_stmt := oberon_nodes.ReturnStatement {
-		expression: return_stmt_expression
+	mut return_expression := return_stmt_expression
+	mut comment := ''
+	if expected_ret_type.is_pointer() && return_expression is oberon_nodes.SimpleExpression {
+		symb := ctx.find_symbol(return_expression.value) or {panic('')}
+		if pd := symb.get_pointer_data() {
+			if pd.target.size() == 1 {
+				idx := pd.target.pick()!
+				obj := ctx.points_to.object_map[idx]
+				if obj is NonPrimitiveObject && obj.kind == ObjectKind.heap {
+					mut steps := []oberon_nodes.MemSubsAccess{}
+					steps << oberon_nodes.MemSubsAccess {
+						kind: oberon_nodes.AccessKind.base
+						expr: return_expression
+					}
+
+					steps << oberon_nodes.MemSubsAccess {
+						kind: oberon_nodes.AccessKind.subscript
+						expr: oberon_nodes.SimpleExpression {
+							value: '0'
+						}
+					}
+
+					call_param := oberon_nodes.CallParameter {
+						argument: oberon_nodes.MemberSubscript {
+							steps: steps
+						}
+					}
+
+					return_expression = oberon_nodes.FunctionCall {
+						name: oberon_nodes.Qualident {
+							module_name: 'SYSTEM'
+							name: 'ADR'
+						}
+						params: [call_param]
+					}
+
+					comment = 'Function return type is pointer. Returning SYSTEM.ADDRESS.'
+				}
+			}
+		}
 	}
 
-	lowered << oberon_nodes.to_full_oberon_node(return_stmt)
+	return_stmt := oberon_nodes.ReturnStatement {
+		expression: return_expression
+	}
+
+	lowered << oberon_nodes.to_full_oberon_node(return_stmt, comment)
 
 	return lowered
 }

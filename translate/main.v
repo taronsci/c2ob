@@ -3,16 +3,20 @@ module main
 import parser
 import scanner
 import lowerer
-import nodes
-import oberon_nodes
 import os
 import io
 import generator
+import log
 
-pub const ast_file_name = '../examples/c_ast/pointsto.txt'
-pub const source_file_name = '../examples/c_input/pointsto.c'
+// pub const ast_file_name = '../examples/c_ast/func_pointer_param.txt'
+// pub const source_file_name = '../examples/c_input/func_pointer_param.c'
+
+pub const ast_file_name = '../examples/evaluation/template.txt'
+pub const source_file_name = '../examples/evaluation/template.c'
 
 fn main() {
+	log.set_level(.debug)
+
 	// if os.args.len < 2 {
 		// eprintln('usage: ./main <file>.pas')
 		// return
@@ -28,25 +32,29 @@ fn main() {
 		file.close()
 	}
 
+	module_name := 'results'
 	mut reader := io.new_buffered_reader(reader: file)
-	begin(mut reader) or {
+	code := begin(module_name, mut reader) or {
 		println('error: ${err.msg()}')
 		println('end of file')
 		return
 	}
-}
 
-fn begin(mut reader io.BufferedReader) ! {
-	// mut c_nodes := []nodes.IRNode{}
-
-	mut file := os.create('results.txt') or {
-		eprintln('Failed to open file "result.txt": ${err}')
+	mut output_file := os.create('${module_name}.mod') or {
+		eprintln('Failed to open file "result.mod": ${err}')
 		return
 	} defer {
-		file.close()
+		output_file.close()
 	}
 
-	mut ctx := lowerer.Context{}
+	output_file.write_string(code) or {
+		println('failed to write to output file')
+	}
+}
+
+fn begin(module_name string, mut reader io.BufferedReader) !string {
+	mut lowerer_context := lowerer.Context{}
+	mut generator_context := generator.Context{}
 
 	for {
 		reader.peek(1) or {
@@ -55,15 +63,13 @@ fn begin(mut reader io.BufferedReader) ! {
 			}
 			println('Unknown error: "${err}"')
 			println('Stopping execution')
-			return
+			return err
 		}
 
 		next_node := scanner.get_next(mut reader)!
 		full_c_node := parser.handle_full_node(next_node, mut reader)!
-		// println('full C node is: ${full_c_node}')
-		// c_nodes << c_node
 
-		oberon_ir_nodes := lowerer.lower_full_node(full_c_node, mut ctx) or {
+		oberon_ir_nodes := lowerer.lower_full_node(full_c_node, mut lowerer_context) or {
 			mut message := ''
 			match err {
         		NotImplementedError {
@@ -76,19 +82,13 @@ fn begin(mut reader io.BufferedReader) ! {
              		eprintln('Unexpected error: ${err}')
              	}
     		}
-      		return
+      		return err
 		}
-		// println('Oberon nodes are: ${oberon_ir_nodes}')
 
 		for node in oberon_ir_nodes {
-			line := generator.generate(node)
-			file.write_string(line) or {
-				println('failed to write to file')
-			}
-			file.write_string('\n') or {println('failed to write to file')}
+			generator.generate_code(node, mut generator_context)
 		}
 	}
 
-	// println('Finished parsing file.\nStarting Analysis')
-	// println('Finished Analysis.\nStarting Lowering')
+	return generator.generate_code_buffer(module_name, generator_context)
 }

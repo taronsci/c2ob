@@ -605,7 +605,7 @@ fn handle_for_stmt(node nodes.Node, mut reader io.BufferedReader) !nodes.ForNode
 	next_node = scanner.get_next(mut reader)!
 	assert (next_node.type == nodes.NodeName.binary_operator || next_node.type == nodes.NodeName.unary_operator), 'error in for stmt cond: only binary & unary operators are supported'
 
-	mut condition := nodes.Condition{}
+	mut condition := nodes.RHS{}
 	if next_node.type == nodes.NodeName.binary_operator {
 		condition = binary_operator(next_node, mut reader)!
 	} else if next_node.type == nodes.NodeName.unary_operator {
