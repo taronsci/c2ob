@@ -59,6 +59,13 @@ const mp = {
 	'NullStmt' : nodes.NodeName.null_stmt
 }
 
+pub struct Source {
+pub:
+	file_path string
+pub mut:
+	reader io.BufferedReader
+}
+
 pub fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]) !bool {
 	if !compound_stmt_stack.is_empty() {
 		mut top := compound_stmt_stack.pop()!
@@ -75,7 +82,7 @@ pub fn nested_stmt(child_count int, mut compound_stmt_stack datatypes.Stack[int]
 	return !compound_stmt_stack.is_empty()
 }
 
-pub fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
+pub fn skip_node(node nodes.Node, mut source Source) ! {
 	mut count := node.get_child_count()
 	mut stack := datatypes.Stack[int]{}
 
@@ -83,15 +90,15 @@ pub fn skip_node(node nodes.Node, mut reader io.BufferedReader) ! {
 	log.debug('skiped node = ${node}')
 
 	for nested_stmt(count, mut stack)! {
-		next_node := get_next(mut reader)!
+		next_node := get_next(mut source)!
 		log.info('${next_node.line}:${next_node.column} skipping...')
 		log.debug('skiped node = ${next_node}')
 		count = next_node.get_child_count()
 	}
 }
 
-pub fn get_next(mut reader io.BufferedReader) !nodes.Node {
-	line := reader.read_line()!
+pub fn get_next(mut source Source) !nodes.Node {
+	line := source.reader.read_line()!
 	next_node := get_node_info(line)
 	return next_node
 }
@@ -146,7 +153,7 @@ fn add_attribute(mut node nodes.Node, key string, value string) {
 	}
 }
 
-pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr {
+pub fn read_from_file(node nodes.Node, source Source) !nodes.Expr {
 	txt := node.offsets
 
 	log.info('${node.line}:${node.column} reading from file')
@@ -158,7 +165,7 @@ pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr
 	start_offset := re.get_group_by_id(txt, 0).int()
 	end_offset := re.get_group_by_id(txt, 1).int()
 
-	expr := read_expr(start_offset, end_offset)!
+	expr := read_expr(start_offset, end_offset, source)!
 	log.info('read "${expr}"')
 
 	mut ans := nodes.Expr {
@@ -168,9 +175,9 @@ pub fn read_from_file(node nodes.Node, mut reader io.BufferedReader) !nodes.Expr
 	return ans
 }
 
-fn read_expr(start_offset int, end_offset int) !string {
-	mut file := os.open(source_file_name) or {
-		panic('Failed to open file "${source_file_name}"')
+fn read_expr(start_offset int, end_offset int, source Source) !string {
+	mut file := os.open(source.file_path) or {
+		panic('Failed to open file "${source.file_path}"')
 	}
 	defer {
 		file.close()
