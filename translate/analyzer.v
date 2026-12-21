@@ -1,6 +1,7 @@
 module analyzer
 
 import nodes
+import log
 
 pub enum PointerUsage {
 	unknown_usage
@@ -47,8 +48,8 @@ pub fn analyze_function(func_node nodes.FuncNode) []ParameterUsage {
 		}
 	}
 
-	println('analyzed func ${func_node.name}')
-	println('result is ${param_usages}')
+	log.info('analyzed func ${func_node.name}')
+	log.info('result is ${param_usages}')
 
 	return param_usages
 }

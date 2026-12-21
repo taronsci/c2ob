@@ -379,7 +379,7 @@ pub fn lower_full_node(full_c_node nodes.FullCNode, mut ctx Context) ![]oberon_n
 	ctx.column = full_c_node.column
 
 	ans := lower(full_c_node.c_node, mut ctx)!
-	// println('lowered: ${ans}')
+	log.debug('lowered: ${ans}')
 	return ans
 }
 
@@ -2234,7 +2234,7 @@ fn lower_memsubs_pointer(node nodes.MemSubs, symb Symbol, mut ctx Context) !ober
 
 fn to_designator(mut node nodes.LHS, mut ctx Context) !oberon_nodes.Designator {
 	if node.deref_level != 0 {
-		println('To Designator ${node}')
+		println('To Designator with deref != 0: ${node}')
 	}
 
 	mut base := oberon_nodes.DesignatorBase{}
@@ -2447,7 +2447,7 @@ fn deref_assignment_rhs(rhs nodes.RHS, expected_type nodes.Type, mut ctx Context
 			if rhs.operator == '-' {
 				expression = lower_rhs(rhs, expected_type, mut ctx)!
 			} else if rhs.operator == '*' {
-				println('yes I am (both) ${rhs}')
+				log.debug('yes I am (both) ${rhs}')
 				if rhs.variable is nodes.SimpleRHS {
 					if rhs_symb := ctx.find_symbol(rhs.variable.value) {
 						if pd := rhs_symb.pointer_data {
@@ -2641,7 +2641,7 @@ fn lhs_points_to(symb Symbol, mut ctx Context) !oberon_nodes.Designator {
 			designator = oberon_nodes.Designator {
 				base: desig_base
 			}
-			println('case 1 ${designator}')
+			log.debug('case 1 ${designator}')
 		} else {
 			base := oberon_nodes.MemSubsAccess {
 				kind: oberon_nodes.AccessKind.base
@@ -2670,7 +2670,7 @@ fn lhs_points_to(symb Symbol, mut ctx Context) !oberon_nodes.Designator {
 				base: designator_base
 			}
 
-			println('case 2 ${designator}')
+			log.debug('case 2 ${designator}')
 		}
 	} else if obj is NonPrimitiveObject {
 		if memsubs := obj.value { // stack object?
@@ -2681,7 +2681,7 @@ fn lhs_points_to(symb Symbol, mut ctx Context) !oberon_nodes.Designator {
 			designator = oberon_nodes.Designator {
 				base: desig_base // memsubs
 			}
-			println('case 3 ${designator}')
+			log.debug('case 3 ${designator}')
 		} else { // heap object?
 			if obj.kind == ObjectKind.stack { // for function param with VAR
 				designator = oberon_nodes.Designator {
@@ -2715,7 +2715,7 @@ fn lhs_points_to(symb Symbol, mut ctx Context) !oberon_nodes.Designator {
 			designator = oberon_nodes.Designator {
 				base: desig_base
 			}
-			println('case 4 ${designator}')
+			log.debug('case 4 ${designator}')
 		}
 	}
 
@@ -2736,7 +2736,7 @@ fn rhs_dereference_setup(deref_expr oberon_nodes.Expression, rhs_type nodes.Type
 
 	mut node := deref_expr
 	if deref_expr is oberon_nodes.BinaryExpression {
-		println('yes I am (righto) ${deref_expr}')
+		log.debug('yes I am (righto) ${deref_expr}')
 		p_arithmetic_constant, adjusted_expr := rhs_pointer_arithmetic_setup(rhs_type, deref_expr, mut ctx)!
 		setup << p_arithmetic_constant
 		node = adjusted_expr
@@ -2875,7 +2875,7 @@ fn system_put(designator oberon_nodes.Designator, expected_type nodes.Type, expr
 			oberon_nodes.Expression(designator.base)
 		}
 		oberon_nodes.BinaryExpression {
-			println('yes I am (left) ${expression}')
+			log.debug('yes I am (left) ${expression}')
 			p_arithmetic_constant, adjusted_expr := rhs_pointer_arithmetic_setup(expected_type, designator.base, mut ctx)!
 			lowered_nodes << p_arithmetic_constant
 			adjusted_expr
@@ -3009,7 +3009,7 @@ fn lower_assign_node(lhs nodes.LHS, existing_designator oberon_nodes.Designator,
 		assert operator == '=', 'init array node operator is not ='
 		assignments << handle_init_node(designator, expected_type, updated_rhs, mut ctx)!
 	} else if updated_rhs is nodes.BinaryOp {
-		println('hello 2')
+		log.debug('hello 2')
 		if str := updated_rhs.operator {
 			if str == '=' {
 				ctx.set_stop_reason(StopReason.not_implemented, 'eg. a = t = 6; Need to lower to 1+ assign nodes ${ctx.line}')
@@ -3042,11 +3042,11 @@ fn lower_assign_node(lhs nodes.LHS, existing_designator oberon_nodes.Designator,
 			}
 		}
 	} else if updated_rhs is nodes.Conditional {
-		println('hello 3')
+		log.debug('hello 3')
 		stmts := lower_conditional(lhs, designator, updated_rhs, mut ctx)!
 		assignments << stmts
 	} else if updated_rhs is nodes.UnaryOp && updated_rhs.operator.len == 2 {
-		println('hello 4')
+		log.debug('hello 4')
 		inc := lower_increment(updated_rhs, mut ctx)!
 		call := inc.oberon_node as oberon_nodes.FunctionCall
 
@@ -3141,7 +3141,7 @@ fn lower_assign_node(lhs nodes.LHS, existing_designator oberon_nodes.Designator,
 		}
 	}
 
-	println('hello 5')
+	log.debug('hello 5')
 	expression := lower_rhs(updated_rhs, expected_type, mut ctx)!
 
 	if expected_type.is_struct_pointer() {
@@ -3571,7 +3571,7 @@ fn get_cast_type(type nodes.Type, expected_type nodes.Type) oberon_nodes.CastTyp
 		}
 	}
 
-	log.warn('unknown cast from "${type}" to "${expected_type}"')
+	log.debug('unknown cast from "${type}" to "${expected_type}"')
 	return oberon_nodes.CastType.none
 }
 
